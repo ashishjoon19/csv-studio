@@ -1,0 +1,10 @@
+# Your data - never commit
+input/
+output/
+processed/
+failed/
+logs/
+*.csv
+*.xlsx
+.DS_Store
+Thumbs.db

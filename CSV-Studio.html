@@ -1,0 +1,1972 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; form-action 'none'; base-uri 'none'">
+<title>CSV Studio - offline CSV to Excel with SQL</title>
+<style>
+:root{--g:#217346;--gd:#185c37;--gl:#e8f5ec;--bd:#d0d0d0;--txt:#1f2328}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{font:13px/1.35 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;color:var(--txt);background:#fff;overflow:hidden}
+#app{display:flex;flex-direction:column;height:100vh}
+.hide{display:none!important}
+button,select,input,textarea{font:inherit;color:inherit}
+button{height:26px;padding:0 10px;border:1px solid #b9c4bd;background:#fff;border-radius:3px;cursor:pointer;white-space:nowrap}
+button:hover:not(:disabled){background:var(--gl);border-color:var(--g)}
+button:disabled{opacity:.45;cursor:default}
+button.primary{background:var(--g);border-color:var(--gd);color:#fff}
+button.primary:hover:not(:disabled){background:var(--gd)}
+select,input[type=text],input[type=number]{height:26px;border:1px solid #b9c4bd;border-radius:3px;padding:0 6px;background:#fff}
+select{max-width:200px}
+#top{background:var(--g);color:#fff;display:flex;align-items:center;gap:14px;padding:6px 10px;flex-wrap:wrap}
+.brand{font-weight:700;font-size:15px;display:flex;align-items:center;gap:8px}
+.brand small{font-weight:400;opacity:.85;font-size:11px}
+.logo{font-size:18px}
+.btns{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+#top button{border-color:rgba(255,255,255,.55);background:rgba(255,255,255,.12);color:#fff}
+#top button:hover:not(:disabled){background:rgba(255,255,255,.28);border-color:#fff}
+#top button.primary{background:#fff;color:var(--gd);border-color:#fff;font-weight:600}
+.sep{display:inline-block;width:1px;height:20px;background:rgba(0,0,0,.18);margin:0 4px}
+#top .sep{background:rgba(255,255,255,.4)}
+#filterbar{display:flex;align-items:center;gap:8px;padding:6px 10px;background:#f6f8f7;border-bottom:1px solid var(--bd);flex-wrap:wrap}
+#filterbar label{display:flex;align-items:center;gap:5px;color:#444}
+#filterbar input[type=number]{width:70px}
+#filterbar input#fv1,#filterbar input#fv2{width:150px}
+label.chk{cursor:pointer}
+#sqlbar{display:flex;align-items:stretch;gap:8px;padding:6px 10px;background:var(--gl);border-bottom:1px solid #b7dfc3}
+#sqlbar label{display:flex;align-items:center;color:var(--gd);white-space:nowrap}
+#sql{flex:1;min-width:120px;font:13px/1.35 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;border:1px solid #9fcdb0;border-radius:3px;padding:4px 8px;resize:vertical;height:46px;min-height:30px;max-height:240px}
+#sql.err{background:#fee2e2;border-color:#e11d48}
+.sqlbtns{display:flex;flex-direction:column;gap:4px;justify-content:center}
+#sqlerr{background:#fee2e2;color:#9f1239;padding:4px 12px;border-bottom:1px solid #fecdd3;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px;white-space:pre-wrap}
+#inspector{display:flex;align-items:center;gap:10px;height:26px;border-bottom:1px solid var(--bd);background:#fff;padding:0 10px}
+#cellref{min-width:64px;font-weight:600;color:var(--gd);border-right:1px solid var(--bd);padding-right:10px}
+#cellval{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px}
+#gridwrap{position:relative;flex:1;min-height:0;display:flex}
+#scroller{position:relative;flex:1;overflow:auto;background:#fff;outline:none}
+#inner{position:relative}
+#head{position:sticky;top:0;z-index:5;display:flex;height:30px;background:#f3f3f3}
+.corner{position:sticky;left:0;z-index:6;width:56px;flex:none;background:#e6e6e6;border-right:1px solid #c4c4c4;border-bottom:1px solid #c4c4c4}
+.h{flex:none;position:relative;border-right:1px solid #d0d0d0;border-bottom:1px solid #c4c4c4;padding:0 8px;display:flex;align-items:center;gap:5px;font-weight:600;cursor:pointer;user-select:none;overflow:hidden;white-space:nowrap;background:#f3f3f3}
+.h:hover{background:#e4efe8}
+.h .cl{color:#9a9a9a;font-weight:400;font-size:11px}
+.h .ht{overflow:hidden;text-overflow:ellipsis}
+.h .sa{color:var(--g);font-size:10px;margin-left:auto}
+.h .rz{position:absolute;right:0;top:0;bottom:0;width:6px;cursor:col-resize}
+.h .rz:hover{background:var(--g);opacity:.5}
+#rows{position:absolute;left:0}
+.row{display:flex;height:24px}
+.rn{position:sticky;left:0;z-index:2;flex:none;width:56px;text-align:center;background:#f3f3f3;border-right:1px solid #c4c4c4;border-bottom:1px solid #e1e1e1;color:#555;font-size:12px;line-height:23px;user-select:none}
+.c{flex:none;padding:0 8px;line-height:23px;height:24px;border-right:1px solid #e3e3e3;border-bottom:1px solid #e3e3e3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:cell;user-select:none}
+.row.odd .c{background:#fafbfa}
+.c.num{text-align:right}
+.c.sel{background:#cfe8d8!important}
+.c.focus{background:#fff!important;outline:2px solid var(--g);outline-offset:-2px}
+#empty{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:#fff}
+.empty-card{text-align:center;max-width:520px;padding:30px;border:2px dashed #9fcdb0;border-radius:12px;background:var(--gl)}
+.empty-card .big{font-size:48px;color:var(--g)}
+.empty-card h2{margin:6px 0}
+.empty-card .hint{color:#555;font-size:12px}
+code{background:#eef2ef;padding:1px 5px;border-radius:3px;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px}
+#loading{position:absolute;inset:0;background:rgba(255,255,255,.75);display:flex;align-items:center;justify-content:center;font-size:18px;color:var(--gd);z-index:20}
+body.dragging #gridwrap::after{content:"Drop CSV file(s) to open";position:absolute;inset:0;background:rgba(33,115,70,.15);border:3px dashed var(--g);display:flex;align-items:center;justify-content:center;font-size:22px;color:var(--gd);z-index:30;pointer-events:none}
+#status{display:flex;justify-content:space-between;gap:16px;padding:3px 10px;background:var(--g);color:#fff;font-size:12px;min-height:22px}
+#tabs{display:flex;align-items:center;gap:6px;background:#e9ecea;border-top:1px solid var(--bd);padding:3px 8px;overflow-x:auto}
+#tabs>button{height:24px;width:28px;padding:0;font-weight:700}
+#tablist{display:flex;gap:2px}
+.tab{display:flex;align-items:center;gap:6px;padding:3px 10px;background:#dfe4e1;border:1px solid #c5ccc8;border-bottom:3px solid transparent;border-radius:3px 3px 0 0;cursor:pointer;white-space:nowrap;max-width:240px}
+.tab.active{background:#fff;border-bottom-color:var(--g);font-weight:600;color:var(--gd)}
+.tab .x{color:#888;padding:0 3px;border-radius:3px}
+.tab .x:hover{background:#e11d48;color:#fff}
+.tab span.n{overflow:hidden;text-overflow:ellipsis}
+#ctx{position:fixed;z-index:60;background:#fff;border:1px solid #b5b5b5;border-radius:4px;box-shadow:0 6px 20px rgba(0,0,0,.2);padding:4px 0;min-width:230px;max-width:360px}
+#ctx div{padding:5px 14px;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#ctx div:hover{background:var(--gl)}
+#ctx hr{border:0;border-top:1px solid #e0e0e0;margin:3px 0}
+#ctx .lbl{color:#777;font-size:11px;cursor:default}
+#ctx .lbl:hover{background:none}
+#toast{position:fixed;bottom:60px;left:50%;transform:translateX(-50%);background:#1f2937;color:#fff;padding:8px 16px;border-radius:6px;z-index:80;max-width:80vw;box-shadow:0 4px 14px rgba(0,0,0,.3)}
+#toast.bad{background:#9f1239}
+#modal{position:fixed;inset:0;background:rgba(0,0,0,.4);z-index:70;display:flex;align-items:center;justify-content:center}
+.modal-card{background:#fff;border-radius:8px;box-shadow:0 12px 40px rgba(0,0,0,.35);width:min(780px,94vw);max-height:90vh;overflow:auto;padding:18px 20px}
+.modal-card h3{margin:0 0 10px;color:var(--gd)}
+.mrow{display:flex;align-items:center;gap:10px;margin:8px 0;flex-wrap:wrap}
+.mrow>label{min-width:110px;color:#444}
+.mrow input[type=text],.mrow select{flex:1;min-width:200px}
+.mfoot{display:flex;justify-content:flex-end;gap:8px;margin-top:14px}
+table.pv{border-collapse:collapse;width:100%;font-size:12px;margin-top:6px}
+table.pv th,table.pv td{border:1px solid #ddd;padding:3px 8px;text-align:left;font-family:ui-monospace,Menlo,Consolas,monospace;max-width:260px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+table.pv th{background:#f3f3f3}
+.modal-card pre{background:#f6f8f7;border:1px solid #e0e6e2;border-radius:4px;padding:8px 10px;font:12px/1.5 ui-monospace,Menlo,Consolas,monospace;overflow:auto;white-space:pre-wrap}
+.modal-card ul{margin:6px 0 6px 18px;padding:0}
+.muted{color:#666;font-size:12px}
+
+</style>
+</head>
+<body>
+<div id="app">
+  <header id="top">
+    <div class="brand"><span class="logo">&#9638;</span> CSV Studio <small>100% offline &middot; your data never leaves this computer</small></div>
+    <div class="btns">
+      <button id="btnOpen" class="primary">Open CSV&hellip;</button>
+      <button id="btnExport">Export View (.xlsx)</button>
+      <button id="btnExportAll">Export All Sheets</button>
+      <button id="btnExportCsv">Export CSV</button>
+      <span class="sep"></span>
+      <button id="btnClean">Clean / Regex&hellip;</button>
+      <button id="btnRestore" disabled>Restore Original</button>
+      <span class="sep"></span>
+      <button id="btnOptions">Options&hellip;</button>
+      <button id="btnHelp">Help</button>
+    </div>
+  </header>
+
+  <section id="filterbar">
+    <label>Column <select id="fcol"></select></label>
+    <label>Filter <select id="fop"></select></label>
+    <input id="fv1" type="text" placeholder="value">
+    <input id="fv2" type="text" placeholder="and value" class="hide">
+    <span class="sep"></span>
+    <label>Sort <select id="scol"></select></label>
+    <button id="sdir" title="Sort direction">&#9650; A-Z</button>
+    <label>Top N <input id="topn" type="number" min="0" step="1" value="0" title="0 = all rows"></label>
+    <label class="chk"><input id="cs" type="checkbox"> Match case</label>
+    <button id="btnApply" class="primary">Apply</button>
+    <button id="btnReset">Reset</button>
+  </section>
+
+  <section id="sqlbar">
+    <label for="sql"><b>SQL / Rule</b></label>
+    <textarea id="sql" rows="2" spellcheck="false" placeholder="SELECT TOP 100 * FROM data WHERE Salary > 1000 ORDER BY Salary DESC     (Enter = run, Shift+Enter = new line)"></textarea>
+    <div class="sqlbtns">
+      <button id="btnRun" class="primary">Run &#9654;</button>
+      <button id="btnExamples">Examples &#9662;</button>
+    </div>
+  </section>
+  <div id="sqlerr" class="hide"></div>
+
+  <div id="inspector"><span id="cellref">&ndash;</span><span id="cellval"></span></div>
+
+  <main id="gridwrap">
+    <div id="scroller" tabindex="0">
+      <div id="inner">
+        <div id="head"></div>
+        <div id="rows"></div>
+      </div>
+    </div>
+    <div id="empty">
+      <div class="empty-card">
+        <div class="big">&#9638;</div>
+        <h2>Drop a CSV file here</h2>
+        <p>or click <b>Open CSV&hellip;</b>. Files are read in this window only &mdash; nothing is uploaded, no network is used.</p>
+        <p class="hint">Then filter, run SQL like <code>SELECT * FROM data WHERE Salary &gt; 1000</code>, clean <code>="05255072"</code> cells, and export to .xlsx.</p>
+      </div>
+    </div>
+    <div id="loading" class="hide">Loading&hellip;</div>
+  </main>
+
+  <footer id="status"><span id="stL"></span><span id="stR"></span></footer>
+  <nav id="tabs"><button id="btnAddTab" title="Open another CSV">+</button><div id="tablist"></div></nav>
+</div>
+
+<div id="ctx" class="hide"></div>
+<div id="toast" class="hide"></div>
+<input id="file" type="file" accept=".csv,.tsv,.txt,.psv,text/csv,text/plain" multiple class="hide">
+
+<div id="modal" class="hide"><div class="modal-card" id="modalCard"></div></div>
+
+<script>
+'use strict';
+/* CSV Studio engine: CSV parsing, SQL-over-CSV, filters, sorting, cleaning.
+   Pure JavaScript, no dependencies, no network, no eval / Function constructor. */
+(function (root) {
+  const E = {};
+
+  // ------------------------------------------------------------------ value parsing
+  const NUM_RE = /^[+-]?(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?$/;
+  const CUR = '₹$€£¥';
+
+  function parseNumber(s) {
+    if (s === null || s === undefined) return null;
+    let t = String(s).trim();
+    if (t === '') return null;
+    let neg = false, pct = false;
+    if (/^\(.*\)$/.test(t)) { neg = true; t = t.slice(1, -1).trim(); }
+    if (t.endsWith('%')) { pct = true; t = t.slice(0, -1).trim(); }
+    t = t.replace(new RegExp('^([+-]?)\\s*[' + CUR + ']\\s*'), '$1').replace(new RegExp('\\s*[' + CUR + ']$'), '');
+    if (/^[+-]?\d{1,3}(,\d{3})+(\.\d+)?$/.test(t) || /^[+-]?\d{1,2}(,\d{2})+,\d{3}(\.\d+)?$/.test(t)) t = t.replace(/,/g, '');
+    if (!NUM_RE.test(t)) return null;
+    let n = Number(t);
+    if (!isFinite(n)) return null;
+    if (neg) n = -n;
+    if (pct) n /= 100;
+    return n;
+  }
+
+  function mkDate(y, mo, d, h, mi, sec) {
+    if (mo < 1 || mo > 12 || d < 1 || d > 31) return null;
+    const dt = Date.UTC(y, mo - 1, d, h || 0, mi || 0, sec || 0);
+    const chk = new Date(dt);
+    if (chk.getUTCMonth() !== mo - 1) return null;
+    return dt;
+  }
+
+  function parseDate(s) {
+    if (s === null || s === undefined) return null;
+    const t = String(s).trim();
+    if (t === '') return null;
+    let m = /^(\d{4})[-/.](\d{1,2})[-/.](\d{1,2})(?:[ T](\d{1,2}):(\d{2})(?::(\d{2}))?)?$/.exec(t);
+    if (m) return mkDate(+m[1], +m[2], +m[3], +m[4], +m[5], +m[6]);
+    m = /^(\d{1,2})[-/.](\d{1,2})[-/.](\d{4})(?:[ T](\d{1,2}):(\d{2})(?::(\d{2}))?)?$/.exec(t);
+    if (m) {
+      let a = +m[1], b = +m[2];
+      let day = a, mon = b;            // day-first by default (dd-mm-yyyy)
+      if (b > 12 && a <= 12) { day = b; mon = a; }
+      return mkDate(+m[3], mon, day, +m[4], +m[5], +m[6]);
+    }
+    return null;
+  }
+
+  function fmtNum(n) {
+    if (!isFinite(n)) return '';
+    const r = Math.round(n * 1e6) / 1e6;
+    return String(r);
+  }
+
+  function colLetters(i) {
+    let s = '';
+    i++;
+    while (i > 0) { const m = (i - 1) % 26; s = String.fromCharCode(65 + m) + s; i = Math.floor((i - 1) / 26); }
+    return s;
+  }
+  function lettersToIdx(l) {
+    let n = 0;
+    for (const ch of l.toUpperCase()) n = n * 26 + (ch.charCodeAt(0) - 64);
+    return n - 1;
+  }
+
+  function resolveCol(spec, headers, allowAny) {
+    const s0 = String(spec).trim();
+    if (!s0) return -1;
+    if (allowAny && (s0 === '*' || s0.toLowerCase() === '(any column)')) return -2;
+    const find = (s) => {
+      const low = s.toLowerCase();
+      for (let i = 0; i < headers.length; i++) if (String(headers[i]).trim().toLowerCase() === low) return i;
+      return -1;
+    };
+    let i = find(s0);
+    if (i >= 0) return i;
+    if (/^\d+$/.test(s0)) { const n = +s0; if (n >= 1 && n <= headers.length) return n - 1; }
+    if (/^[A-Za-z]{1,3}$/.test(s0)) { const li = lettersToIdx(s0); if (li < headers.length) return li; }
+    const dot = s0.indexOf('.');
+    if (dot > 0) { i = find(s0.slice(dot + 1)); if (i >= 0) return i; }
+    throw new Error("Column '" + s0 + "' was not found. Available columns: " + headers.map((h) => "'" + h + "'").join(', '));
+  }
+
+  // ------------------------------------------------------------------ CSV parsing
+  function decodeBuffer(buf, encoding) {
+    const u8 = new Uint8Array(buf);
+    let enc = encoding && encoding !== 'auto' ? encoding : null;
+    let off = 0;
+    if (u8.length >= 3 && u8[0] === 0xEF && u8[1] === 0xBB && u8[2] === 0xBF) { enc = enc || 'utf-8'; off = 3; }
+    else if (u8.length >= 2 && u8[0] === 0xFF && u8[1] === 0xFE) { enc = enc || 'utf-16le'; off = 2; }
+    else if (u8.length >= 2 && u8[0] === 0xFE && u8[1] === 0xFF) { enc = enc || 'utf-16be'; off = 2; }
+    const body = off ? u8.subarray(off) : u8;
+    if (enc) return { text: new TextDecoder(enc).decode(body), encoding: enc };
+    try { return { text: new TextDecoder('utf-8', { fatal: true }).decode(body), encoding: 'utf-8' }; }
+    catch (e) { return { text: new TextDecoder('windows-1252').decode(body), encoding: 'windows-1252' }; }
+  }
+
+  function parseCsv(text, delim, maxRows) {
+    const rows = [];
+    let row = [];
+    let field = '';
+    let inQ = false;
+    let any = false;
+    const n = text.length;
+    for (let i = 0; i < n; i++) {
+      const ch = text.charCodeAt(i);
+      if (inQ) {
+        if (ch === 34) {
+          if (text.charCodeAt(i + 1) === 34) { field += '"'; i++; } else inQ = false;
+        } else field += text[i];
+        continue;
+      }
+      if (ch === 34 && field === '') { inQ = true; any = true; continue; }
+      if (text[i] === delim) { row.push(field); field = ''; any = true; continue; }
+      if (ch === 13 || ch === 10) {
+        if (ch === 13 && text.charCodeAt(i + 1) === 10) i++;
+        if (any || field !== '' || row.length) {
+          row.push(field);
+          rows.push(row);
+          if (maxRows && rows.length >= maxRows) return rows;
+        }
+        row = []; field = ''; any = false;
+        continue;
+      }
+      field += text[i];
+      any = true;
+    }
+    if (any || field !== '' || row.length) { row.push(field); rows.push(row); }
+    return rows;
+  }
+
+  function detectDelimiter(text) {
+    const sample = text.length > 300000 ? text.slice(0, 300000) : text;
+    let best = ',', bestScore = -1;
+    for (const d of [',', ';', '\t', '|']) {
+      const rows = parseCsv(sample, d, 30);
+      if (!rows.length) continue;
+      const w = rows[0].length;
+      if (w < 2) continue;
+      let same = 0;
+      for (const r of rows) if (r.length === w) same++;
+      const score = same * 1000 + w;
+      if (score > bestScore) { bestScore = score; best = d; }
+    }
+    return best;
+  }
+
+  function makeTable(rows) {
+    let maxCols = 0;
+    for (const r of rows) if (r.length > maxCols) maxCols = r.length;
+    if (!rows.length) return { headers: [], rows: [] };
+    const headers = [];
+    for (let c = 0; c < maxCols; c++) {
+      const h = c < rows[0].length ? String(rows[0][c]).trim() : '';
+      headers.push(h === '' ? 'Column' + (c + 1) : h);
+    }
+    const data = new Array(rows.length - 1);
+    for (let i = 1; i < rows.length; i++) {
+      const r = rows[i];
+      if (r.length < maxCols) while (r.length < maxCols) r.push('');
+      data[i - 1] = r;
+    }
+    return { headers, rows: data };
+  }
+
+  function loadCsvBuffer(buf, opts) {
+    opts = opts || {};
+    const dec = decodeBuffer(buf, opts.encoding);
+    let delim = ',';
+    if (opts.delimiter && opts.delimiter !== 'auto') delim = opts.delimiter === 'tab' ? '\t' : opts.delimiter;
+    else delim = detectDelimiter(dec.text);
+    const table = makeTable(parseCsv(dec.text, delim));
+    table.delimiter = delim;
+    table.encoding = dec.encoding;
+    return table;
+  }
+
+  function toCsv(headers, rows, delim) {
+    delim = delim || ',';
+    const q = (v) => {
+      v = v === null || v === undefined ? '' : String(v);
+      return (v.includes(delim) || v.includes('"') || v.includes('\n') || v.includes('\r')) ? '"' + v.replace(/"/g, '""') + '"' : v;
+    };
+    const out = [headers.map(q).join(delim)];
+    for (const r of rows) out.push(r.map(q).join(delim));
+    return out.join('\r\n') + '\r\n';
+  }
+
+  // ------------------------------------------------------------------ comparison helpers
+  function makeValue(raw) {
+    const n = parseNumber(raw);
+    return { s: String(raw), n, d: n === null ? parseDate(raw) : null };
+  }
+
+  function likeToRegex(p, ci) {
+    let out = '^';
+    for (const ch of p) {
+      if (ch === '%') out += '[\\s\\S]*';
+      else if (ch === '_') out += '[\\s\\S]';
+      else out += ch.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    }
+    return new RegExp(out + '$', ci ? 'i' : '');
+  }
+
+  function makeRegex(pattern, ci) {
+    try { return new RegExp(pattern, ci ? 'i' : ''); }
+    catch (e) { throw new Error("Invalid regular expression '" + pattern + "': " + e.message); }
+  }
+
+  function applyFn(fn, v) {
+    switch (fn) {
+      case 'UPPER': return v.toUpperCase();
+      case 'LOWER': return v.toLowerCase();
+      case 'TRIM': return v.trim();
+      case 'LENGTH': return String(v.length);
+      default: return v;
+    }
+  }
+
+  // compile a comparison predicate -> function(cellString) -> bool
+  function compileCmp(node, cs) {
+    const ci = !cs;
+    const op = node.op;
+    let test;
+    if (op === 'NULL') {
+      test = (c) => c.trim() === '';
+    } else if (op === 'LIKE' || op === 'ILIKE') {
+      const re = likeToRegex(node.val, op === 'ILIKE' ? true : ci);
+      test = (c) => re.test(c);
+    } else if (op === 'REGEXP') {
+      const re = makeRegex(node.val, ci);
+      test = (c) => re.test(c);
+    } else if (op === 'CONTAINS') {
+      const needle = ci ? node.val.toLowerCase() : node.val;
+      test = (c) => (ci ? c.toLowerCase() : c).includes(needle);
+    } else if (op === 'STARTS') {
+      const needle = ci ? node.val.toLowerCase() : node.val;
+      test = (c) => (ci ? c.toLowerCase() : c).startsWith(needle);
+    } else if (op === 'ENDS') {
+      const needle = ci ? node.val.toLowerCase() : node.val;
+      test = (c) => (ci ? c.toLowerCase() : c).endsWith(needle);
+    } else if (op === 'BETWEEN') {
+      const a = makeValue(node.val), b = makeValue(node.val2);
+      test = (c) => {
+        if (c.trim() === '') return false;
+        const cn = parseNumber(c);
+        if (cn !== null && a.n !== null && b.n !== null) return cn >= Math.min(a.n, b.n) && cn <= Math.max(a.n, b.n);
+        const cd = parseDate(c);
+        if (cd !== null && a.d !== null && b.d !== null) return cd >= Math.min(a.d, b.d) && cd <= Math.max(a.d, b.d);
+        const x = ci ? c.toLowerCase() : c;
+        const lo = ci ? a.s.toLowerCase() : a.s, hi = ci ? b.s.toLowerCase() : b.s;
+        return x >= lo && x <= hi;
+      };
+    } else if (op === 'IN') {
+      const vals = node.vals.map(makeValue);
+      test = (c) => {
+        const cn = parseNumber(c);
+        const x = ci ? c.toLowerCase() : c;
+        for (const v of vals) {
+          if (cn !== null && v.n !== null) { if (cn === v.n) return true; }
+          else if ((ci ? v.s.toLowerCase() : v.s) === x) return true;
+        }
+        return false;
+      };
+    } else {
+      const v = makeValue(node.val);
+      test = (c) => {
+        const blank = c.trim() === '';
+        if (blank && v.s.trim() !== '') return op === '!=';   // blanks are "not equal" (Excel-like)
+        const cn = blank ? null : parseNumber(c);
+        let cmp;
+        if (cn !== null && v.n !== null) cmp = cn < v.n ? -1 : cn > v.n ? 1 : 0;
+        else {
+          const cd = (cn === null && !blank) ? parseDate(c) : null;
+          if (cd !== null && v.d !== null) cmp = cd < v.d ? -1 : cd > v.d ? 1 : 0;
+          else {
+            const x = ci ? c.toLowerCase() : c, y = ci ? v.s.toLowerCase() : v.s;
+            cmp = x < y ? -1 : x > y ? 1 : 0;
+          }
+        }
+        switch (op) {
+          case '=': return cmp === 0;
+          case '!=': return cmp !== 0;
+          case '>': return cmp > 0;
+          case '>=': return cmp >= 0;
+          case '<': return cmp < 0;
+          case '<=': return cmp <= 0;
+        }
+        return false;
+      };
+    }
+    const fn = node.fn;
+    const neg = !!node.neg;
+    return (c) => {
+      const v = fn ? applyFn(fn, c) : c;
+      const r = test(v);
+      return neg ? !r : r;
+    };
+  }
+
+  // ------------------------------------------------------------------ SQL tokenizer / parser
+  const KEYWORDS = new Set(['AND', 'OR', 'NOT', 'LIKE', 'ILIKE', 'REGEXP', 'RLIKE', 'REGEX', 'BETWEEN', 'IN', 'IS', 'NULL', 'EMPTY', 'CONTAINS', 'STARTS', 'ENDS', 'WITH']);
+
+  function tokenize(text) {
+    const toks = [];
+    let i = 0;
+    const n = text.length;
+    while (i < n) {
+      const ch = text[i];
+      if (/\s/.test(ch)) { i++; continue; }
+      if (ch === '(') { toks.push({ t: 'lp' }); i++; continue; }
+      if (ch === ')') { toks.push({ t: 'rp' }); i++; continue; }
+      if (ch === ',') { toks.push({ t: 'comma' }); i++; continue; }
+      if (ch === "'") {
+        let j = i + 1, v = '';
+        while (j < n) {
+          if (text[j] === "'") { if (text[j + 1] === "'") { v += "'"; j += 2; continue; } break; }
+          v += text[j++];
+        }
+        if (j >= n) throw new Error('Unterminated string literal in query.');
+        toks.push({ t: 'str', v }); i = j + 1; continue;
+      }
+      if (ch === '"' || ch === '`' || ch === '[') {
+        const close = ch === '[' ? ']' : ch;
+        const j = text.indexOf(close, i + 1);
+        if (j < 0) throw new Error('Unterminated quoted identifier in query.');
+        toks.push({ t: 'id', v: text.slice(i + 1, j), quoted: true }); i = j + 1; continue;
+      }
+      const m = /^(>=|<=|<>|!=|==|=|>|<)/.exec(text.slice(i, i + 2));
+      if (m) { toks.push({ t: 'op', v: m[1] === '<>' ? '!=' : m[1] === '==' ? '=' : m[1] }); i += m[1].length; continue; }
+      if (ch === ';') throw new Error('Only a single SQL statement is allowed (unexpected ";").');
+      let j = i;
+      while (j < n && !/[\s=!<>(),'"`\[\];]/.test(text[j])) j++;
+      if (j === i) throw new Error("Unexpected character '" + ch + "' in query.");
+      const w = text.slice(i, j);
+      const up = w.toUpperCase();
+      if (KEYWORDS.has(up)) toks.push({ t: 'kw', v: up });
+      else toks.push({ t: 'id', v: w, quoted: false });
+      i = j;
+    }
+    return toks;
+  }
+
+  function parseWhere(text) {
+    const toks = tokenize(text);
+    let p = 0;
+    const peek = () => toks[p];
+    const isKw = (v) => toks[p] && toks[p].t === 'kw' && toks[p].v === v;
+
+    function parseValue() {
+      const t = toks[p];
+      if (!t || (t.t !== 'str' && t.t !== 'id')) throw new Error('Expected a value in query near: ' + describeTok(t));
+      p++;
+      let v = t.v;
+      if (t.t === 'id' && !t.quoted) {
+        while (toks[p] && toks[p].t === 'id' && !toks[p].quoted) { v += ' ' + toks[p].v; p++; }
+      }
+      return v;
+    }
+    function describeTok(t) { return t ? (t.v !== undefined ? t.v : t.t) : 'end of query'; }
+
+    function parseOr() {
+      let left = parseAnd();
+      while (isKw('OR')) { p++; left = { k: 'OR', l: left, r: parseAnd() }; }
+      return left;
+    }
+    function parseAnd() {
+      let left = parseNot();
+      while (isKw('AND')) { p++; left = { k: 'AND', l: left, r: parseNot() }; }
+      return left;
+    }
+    function parseNot() {
+      if (isKw('NOT')) {
+        const save = p;
+        p++;
+        // "NOT col op val" (boolean NOT) vs. infix "col NOT LIKE" handled in predicate
+        return { k: 'NOT', n: parseNot() };
+      }
+      return parsePrimary();
+    }
+    function parsePrimary() {
+      const t = peek();
+      if (!t) throw new Error('Unexpected end of query.');
+      if (t.t === 'lp') {
+        p++;
+        const e = parseOr();
+        if (!toks[p] || toks[p].t !== 'rp') throw new Error("Missing closing ')' in query.");
+        p++;
+        return e;
+      }
+      return parsePredicate();
+    }
+    function parsePredicate() {
+      let t = toks[p];
+      if (!t || t.t !== 'id') throw new Error('Expected a column name in query near: ' + describeTok(t));
+      p++;
+      let col = t.v, fn = null;
+      if (!t.quoted && /^(UPPER|LOWER|TRIM|LENGTH|LEN)$/i.test(col) && toks[p] && toks[p].t === 'lp') {
+        fn = col.toUpperCase() === 'LEN' ? 'LENGTH' : col.toUpperCase();
+        p++;
+        const ct = toks[p];
+        if (!ct || ct.t !== 'id') throw new Error('Expected a column name inside ' + fn + '().');
+        col = ct.v; p++;
+        if (!toks[p] || toks[p].t !== 'rp') throw new Error("Missing ')' after " + fn + '(...).');
+        p++;
+      }
+      let neg = false;
+      let nt = toks[p];
+      if (!nt) throw new Error("Incomplete condition for column '" + col + "'.");
+      if (nt.t === 'kw' && nt.v === 'IS') {
+        p++;
+        let n2 = false;
+        if (isKw('NOT')) { n2 = true; p++; }
+        if (isKw('NULL') || isKw('EMPTY')) { p++; return { k: 'CMP', col, fn, op: 'NULL', neg: n2 }; }
+        throw new Error('Expected NULL or EMPTY after IS.');
+      }
+      if (nt.t === 'kw' && nt.v === 'NOT') { neg = true; p++; nt = toks[p]; if (!nt) throw new Error('Incomplete condition.'); }
+      if (nt.t === 'op') {
+        p++;
+        return { k: 'CMP', col, fn, op: nt.v, val: parseValue(), neg };
+      }
+      if (nt.t === 'kw') {
+        switch (nt.v) {
+          case 'LIKE': case 'ILIKE': p++; return { k: 'CMP', col, fn, op: nt.v, val: parseValue(), neg };
+          case 'REGEXP': case 'RLIKE': case 'REGEX': p++; return { k: 'CMP', col, fn, op: 'REGEXP', val: parseValue(), neg };
+          case 'CONTAINS': p++; return { k: 'CMP', col, fn, op: 'CONTAINS', val: parseValue(), neg };
+          case 'STARTS': p++; if (isKw('WITH')) p++; return { k: 'CMP', col, fn, op: 'STARTS', val: parseValue(), neg };
+          case 'ENDS': p++; if (isKw('WITH')) p++; return { k: 'CMP', col, fn, op: 'ENDS', val: parseValue(), neg };
+          case 'BETWEEN': {
+            p++;
+            const v1 = parseValue();
+            if (!isKw('AND')) throw new Error('BETWEEN requires: BETWEEN a AND b');
+            p++;
+            const v2 = parseValue();
+            return { k: 'CMP', col, fn, op: 'BETWEEN', val: v1, val2: v2, neg };
+          }
+          case 'IN': {
+            p++;
+            if (!toks[p] || toks[p].t !== 'lp') throw new Error("IN requires a list in parentheses: IN ('a','b')");
+            p++;
+            const vals = [];
+            for (;;) {
+              vals.push(parseValue());
+              if (toks[p] && toks[p].t === 'comma') { p++; continue; }
+              break;
+            }
+            if (!toks[p] || toks[p].t !== 'rp') throw new Error("Missing ')' after IN list.");
+            p++;
+            return { k: 'CMP', col, fn, op: 'IN', vals, neg };
+          }
+        }
+      }
+      throw new Error("Unexpected '" + describeTok(nt) + "' after column '" + col + "'.");
+    }
+
+    const ast = parseOr();
+    if (p < toks.length) throw new Error("Unexpected '" + describeTok(toks[p]) + "' in query condition.");
+    return ast;
+  }
+
+  // compile AST -> function(row) -> bool
+  function compileAst(node, headers, cs) {
+    switch (node.k) {
+      case 'AND': { const a = compileAst(node.l, headers, cs), b = compileAst(node.r, headers, cs); return (r) => a(r) && b(r); }
+      case 'OR': { const a = compileAst(node.l, headers, cs), b = compileAst(node.r, headers, cs); return (r) => a(r) || b(r); }
+      case 'NOT': { const a = compileAst(node.n, headers, cs); return (r) => !a(r); }
+      case 'CMP': {
+        const ci = resolveCol(node.col, headers, true);
+        const test = compileCmp(node, cs);
+        if (ci === -2) {
+          return (r) => { for (let i = 0; i < r.length; i++) if (test(r[i] === undefined ? '' : r[i])) return true; return false; };
+        }
+        return (r) => test(r[ci] === undefined ? '' : r[ci]);
+      }
+    }
+    throw new Error('Internal error: bad condition node.');
+  }
+
+  // ------------------------------------------------------------------ SQL clauses
+  function stripComments(sql) {
+    let out = '';
+    let q = null;
+    const n = sql.length;
+    for (let i = 0; i < n; i++) {
+      const ch = sql[i], nx = sql[i + 1];
+      if (!q) {
+        if (ch === '-' && nx === '-') { while (i < n && sql[i] !== '\n') i++; out += ' '; continue; }
+        if (ch === '/' && nx === '*') { i += 2; while (i + 1 < n && !(sql[i] === '*' && sql[i + 1] === '/')) i++; i++; out += ' '; continue; }
+        if (ch === "'" || ch === '"' || ch === '`') q = ch;
+        else if (ch === '[') q = ']';
+      } else if (ch === q) q = null;
+      out += ch;
+    }
+    return out.trim().replace(/;+\s*$/, '').trim();
+  }
+
+  function splitTopLevel(text, sep) {
+    const parts = [];
+    if (!text || !text.trim()) return parts;
+    let depth = 0, q = null, cur = '';
+    for (let i = 0; i < text.length; i++) {
+      const ch = text[i];
+      if (q) { cur += ch; if (ch === q) q = null; continue; }
+      if (ch === "'" || ch === '"' || ch === '`') { q = ch; cur += ch; continue; }
+      if (ch === '[') { q = ']'; cur += ch; continue; }
+      if (ch === '(') depth++;
+      else if (ch === ')' && depth > 0) depth--;
+      else if (ch === sep && depth === 0) { parts.push(cur.trim()); cur = ''; continue; }
+      cur += ch;
+    }
+    if (cur.trim() !== '') parts.push(cur.trim());
+    return parts;
+  }
+
+  function unquoteIdent(raw) {
+    const t = String(raw).trim();
+    if (t.length >= 2) {
+      const a = t[0], b = t[t.length - 1];
+      if ((a === '[' && b === ']') || (a === '"' && b === '"') || (a === '`' && b === '`') || (a === "'" && b === "'")) return t.slice(1, -1);
+    }
+    return t;
+  }
+
+  const CLAUSES = ['SELECT', 'FROM', 'WHERE', 'GROUP BY', 'HAVING', 'ORDER BY', 'LIMIT', 'OFFSET'];
+  const CLAUSE_RES = CLAUSES.map((k) => ({ k, re: new RegExp('^' + k.replace(' ', '\\s+') + '(?=\\s|$|\\()', 'i') }));
+
+  function splitClauses(sql) {
+    const found = [];
+    let depth = 0, q = null;
+    for (let i = 0; i < sql.length; i++) {
+      const ch = sql[i];
+      if (q) { if (ch === q) q = null; continue; }
+      if (ch === "'" || ch === '"' || ch === '`') { q = ch; continue; }
+      if (ch === '[') { q = ']'; continue; }
+      if (ch === '(') { depth++; continue; }
+      if (ch === ')') { if (depth > 0) depth--; continue; }
+      if (depth) continue;
+      if (i > 0 && !/\s/.test(sql[i - 1])) continue;
+      const slice = sql.slice(i, i + 12);
+      for (const c of CLAUSE_RES) {
+        const m = c.re.exec(slice);
+        if (m) { found.push({ k: c.k, start: i, bodyStart: i + m[0].length }); i += m[0].length - 1; break; }
+      }
+    }
+    const res = { 'SELECT': '', 'FROM': '', 'WHERE': '', 'GROUP BY': '', 'HAVING': '', 'ORDER BY': '', 'LIMIT': '', 'OFFSET': '' };
+    if (!found.length) { res.WHERE = sql; return res; }
+    if (found[0].start > 0 && sql.slice(0, found[0].start).trim() !== '') {
+      // text before the first keyword (legacy rule such as "Salary > 1000 ORDER BY Salary") is the WHERE condition
+      found.unshift({ k: 'WHERE', start: 0, bodyStart: 0 });
+    }
+    for (let k = 0; k < found.length; k++) {
+      const end = k + 1 < found.length ? found[k + 1].start : sql.length;
+      res[found[k].k] = sql.slice(found[k].bodyStart, end).trim();
+    }
+    return res;
+  }
+
+  // ------------------------------------------------------------------ aggregates & sorting
+  function aggregate(fn, colIdx, distinct, rows) {
+    if (fn === 'COUNT') {
+      if (colIdx === -2) return String(rows.length);
+      if (distinct) {
+        const set = new Set();
+        for (const r of rows) { const v = r[colIdx]; if (v !== undefined && v.trim() !== '') set.add(v.toLowerCase()); }
+        return String(set.size);
+      }
+      let c = 0;
+      for (const r of rows) { const v = r[colIdx]; if (v !== undefined && v.trim() !== '') c++; }
+      return String(c);
+    }
+    let sum = 0, cnt = 0, min = Infinity, max = -Infinity;
+    for (const r of rows) {
+      const n = parseNumber(r[colIdx]);
+      if (n === null) continue;
+      sum += n; cnt++;
+      if (n < min) min = n;
+      if (n > max) max = n;
+    }
+    if (!cnt) return '';
+    if (fn === 'SUM') return fmtNum(sum);
+    if (fn === 'AVG') return fmtNum(sum / cnt);
+    if (fn === 'MIN') return fmtNum(min);
+    if (fn === 'MAX') return fmtNum(max);
+    return '';
+  }
+
+  function detectColType(rows, idx) {
+    let nums = 0, dates = 0, total = 0;
+    for (let i = 0; i < rows.length; i++) {
+      const v = rows[i][idx];
+      if (v === undefined || v.trim() === '') continue;
+      total++;
+      if (parseNumber(v) !== null) nums++;
+      else if (parseDate(v) !== null) dates++;
+    }
+    if (!total) return 'text';
+    if (nums === total) return 'number';
+    if (dates === total) return 'date';
+    return 'text';
+  }
+
+  // keys: [{idx, dir:'asc'|'desc', type?}] ; returns new array, blanks always last, stable
+  function sortRows(rows, keys) {
+    if (!rows.length || !keys.length) return rows;
+    const prepared = keys.map((k) => {
+      const type = k.type && k.type !== 'auto' ? k.type : detectColType(rows, k.idx);
+      const mult = k.dir === 'desc' ? -1 : 1;
+      return { idx: k.idx, type, mult };
+    });
+    const dec = rows.map((r, i) => {
+      const ks = prepared.map((k) => {
+        const v = r[k.idx] === undefined ? '' : r[k.idx];
+        if (v.trim() === '') return null;
+        if (k.type === 'number') return parseNumber(v);
+        if (k.type === 'date') return parseDate(v);
+        return v.toLowerCase();
+      });
+      return { r, i, ks };
+    });
+    const coll = new Intl.Collator(undefined, { numeric: true, sensitivity: 'base' });
+    dec.sort((a, b) => {
+      for (let k = 0; k < prepared.length; k++) {
+        const x = a.ks[k], y = b.ks[k];
+        if (x === null && y === null) continue;
+        if (x === null) return 1;
+        if (y === null) return -1;
+        let c;
+        if (prepared[k].type === 'text') c = coll.compare(x, y);
+        else c = x < y ? -1 : x > y ? 1 : 0;
+        if (c !== 0) return c * prepared[k].mult;
+      }
+      return a.i - b.i;
+    });
+    return dec.map((d) => d.r);
+  }
+
+  // ------------------------------------------------------------------ SQL executor
+  function getAggName(specs, fn, argRaw, headers, distinct) {
+    fn = fn.toUpperCase();
+    const arg = argRaw.trim();
+    let ci;
+    if (arg === '*') {
+      if (fn !== 'COUNT') throw new Error("Aggregate '" + fn + "(*)' requires a column name.");
+      ci = -2;
+    } else ci = resolveCol(unquoteIdent(arg), headers, false);
+    for (const s of specs) if (s.kind === 'AGG' && s.fn === fn && s.idx === ci && !!s.distinct === !!distinct) return s.name;
+    const name = '__h' + specs.length;
+    specs.push({ kind: 'AGG', fn, idx: ci, distinct: !!distinct, name });
+    return name;
+  }
+  function getColName(specs, colSpec, headers) {
+    const ci = resolveCol(colSpec, headers, false);
+    for (const s of specs) if (s.kind === 'COL' && s.idx === ci) return s.name;
+    const name = '__h' + specs.length;
+    specs.push({ kind: 'COL', idx: ci, name });
+    return name;
+  }
+  function scalar(spec, row) {
+    const v = spec.idx >= 0 && row[spec.idx] !== undefined ? String(row[spec.idx]) : '';
+    return spec.kind === 'FUNC' ? applyFn(spec.fn, v) : v;
+  }
+
+  function runSql(table, sqlText, cs) {
+    let sql = stripComments(sqlText || '');
+    if (!sql) throw new Error('SQL query is empty.');
+    if (/^\s*(INSERT|UPDATE|DELETE|DROP|ALTER|CREATE|TRUNCATE|REPLACE|MERGE|EXEC)\b/i.test(sql)) {
+      throw new Error('Only SELECT queries are supported. Your CSV file is never modified.');
+    }
+    const headers = table.headers;
+    const total = table.rows.length;
+    const clauses = splitClauses(sql);
+    if (/\bJOIN\b/i.test(clauses.FROM)) throw new Error('JOIN is not supported: queries run on one CSV at a time.');
+
+    // ---- SELECT list
+    let selBody = clauses.SELECT.trim();
+    let distinct = false, top = 0;
+    if (!selBody) selBody = '*';
+    for (let guard = 0; guard < 3; guard++) {
+      let m;
+      if ((m = /^DISTINCT\s+(.+)$/is.exec(selBody))) { distinct = true; selBody = m[1].trim(); }
+      else if ((m = /^TOP\s+(\d+)\s+(.+)$/is.exec(selBody))) { top = +m[1]; selBody = m[2].trim(); }
+      else break;
+    }
+    const specs = [];
+    let hasAgg = false;
+    for (const item of splitTopLevel(selBody, ',')) {
+      if (item === '*') { headers.forEach((h, i) => specs.push({ kind: 'COL', idx: i, name: h })); continue; }
+      let expr = item, alias = '';
+      const ma = /^(.+?)\s+AS\s+(\[[^\]]+\]|"[^"]+"|`[^`]+`|'[^']+'|\S+)\s*$/is.exec(item);
+      if (ma) { expr = ma[1].trim(); alias = unquoteIdent(ma[2]); }
+      let m;
+      if ((m = /^(COUNT|SUM|AVG|MIN|MAX)\s*\(\s*(DISTINCT\s+)?(.+?)\s*\)$/is.exec(expr))) {
+        hasAgg = true;
+        const fn = m[1].toUpperCase();
+        const arg = m[3].trim();
+        let idx, dflt;
+        if (arg === '*') {
+          if (fn !== 'COUNT') throw new Error("Aggregate '" + fn + "(*)' requires a column name.");
+          idx = -2; dflt = fn + '(*)';
+        } else { const cn = unquoteIdent(arg); idx = resolveCol(cn, headers, false); dflt = fn + '(' + cn + ')'; }
+        specs.push({ kind: 'AGG', fn, idx, distinct: !!m[2], name: alias || dflt });
+      } else if ((m = /^(UPPER|LOWER|TRIM|LENGTH|LEN)\s*\(\s*(.+?)\s*\)$/is.exec(expr))) {
+        const fn = m[1].toUpperCase() === 'LEN' ? 'LENGTH' : m[1].toUpperCase();
+        const cn = unquoteIdent(m[2]);
+        specs.push({ kind: 'FUNC', fn, idx: resolveCol(cn, headers, false), name: alias || fn + '(' + cn + ')' });
+      } else {
+        const cn = unquoteIdent(expr);
+        const idx = resolveCol(cn, headers, false);
+        specs.push({ kind: 'COL', idx, name: alias || headers[idx] });
+      }
+    }
+    if (!specs.length) throw new Error('SELECT list is empty.');
+
+    // ---- WHERE
+    let filtered = table.rows;
+    if (clauses.WHERE.trim()) {
+      const test = compileAst(parseWhere(clauses.WHERE), headers, cs);
+      filtered = [];
+      for (const r of table.rows) if (test(r)) filtered.push(r);
+    }
+    const matched = filtered.length;
+
+    // ---- hidden helper columns (ORDER BY / HAVING may use columns/aggregates outside SELECT)
+    const visCount = specs.length;
+    const orderPlan = [];
+    for (const raw of splitTopLevel(clauses['ORDER BY'], ',')) {
+      let colText = raw, dir = 'asc';
+      const md = /^(.+?)\s+(ASC|DESC)\s*$/is.exec(raw);
+      if (md) { colText = md[1]; dir = md[2].toUpperCase() === 'DESC' ? 'desc' : 'asc'; }
+      const cn = unquoteIdent(colText);
+      let name = null;
+      for (const s of specs) if (s.name.toLowerCase() === cn.toLowerCase()) { name = s.name; break; }
+      if (name === null) {
+        let m;
+        if (/^\d+$/.test(cn)) {
+          const pos = +cn;
+          if (pos < 1 || pos > visCount) throw new Error('ORDER BY position ' + pos + ' is out of range (1..' + visCount + ').');
+          name = specs[pos - 1].name;
+        } else if ((m = /^(COUNT|SUM|AVG|MIN|MAX)\s*\(\s*(DISTINCT\s+)?(.+?)\s*\)$/is.exec(cn))) {
+          name = getAggName(specs, m[1], m[3], headers, !!m[2]);
+        } else name = getColName(specs, cn, headers);
+      }
+      orderPlan.push({ name, dir });
+    }
+    let havingText = clauses.HAVING;
+    if (havingText.trim()) {
+      const re = /\b(COUNT|SUM|AVG|MIN|MAX)\s*\(\s*(DISTINCT\s+)?([^()]*?)\s*\)/gi;
+      const ms = [...havingText.matchAll(re)];
+      for (let i = ms.length - 1; i >= 0; i--) {
+        const m = ms[i];
+        const nm = getAggName(specs, m[1], m[3], headers, !!m[2]);
+        havingText = havingText.slice(0, m.index) + '[' + nm + ']' + havingText.slice(m.index + m[0].length);
+      }
+    }
+    for (let i = visCount; i < specs.length; i++) if (specs[i].kind === 'AGG') hasAgg = true;
+    const outHeaders = specs.map((s) => s.name);
+    const W = outHeaders.length;
+
+    // ---- GROUP BY / projection
+    let proj = [];
+    const groupText = clauses['GROUP BY'];
+    if (groupText.trim() || hasAgg) {
+      const groups = new Map();
+      if (groupText.trim()) {
+        const gi = splitTopLevel(groupText, ',').map((g) => resolveCol(unquoteIdent(g), headers, false));
+        for (const r of filtered) {
+          const key = gi.map((i) => String(r[i]).toLowerCase()).join('\u0000');
+          let g = groups.get(key);
+          if (!g) { g = []; groups.set(key, g); }
+          g.push(r);
+        }
+      } else groups.set('__all__', filtered);
+      for (const rows of groups.values()) {
+        const sample = rows.length ? rows[0] : [];
+        const out = new Array(W);
+        for (let c = 0; c < W; c++) {
+          const sp = specs[c];
+          out[c] = sp.kind === 'AGG' ? aggregate(sp.fn, sp.idx, sp.distinct, rows) : scalar(sp, sample);
+        }
+        proj.push(out);
+      }
+    } else {
+      const seen = distinct ? new Set() : null;
+      for (const r of filtered) {
+        const out = new Array(W);
+        for (let c = 0; c < W; c++) out[c] = scalar(specs[c], r);
+        if (seen) {
+          const sig = out.slice(0, visCount).join('\u0000').toLowerCase();
+          if (seen.has(sig)) continue;
+          seen.add(sig);
+        }
+        proj.push(out);
+      }
+    }
+
+    // ---- HAVING
+    if (havingText.trim()) {
+      const test = compileAst(parseWhere(havingText), outHeaders, cs);
+      proj = proj.filter((r) => test(r));
+    }
+
+    // ---- ORDER BY
+    if (orderPlan.length && proj.length > 1) {
+      const keys = orderPlan.map((o) => {
+        const idx = outHeaders.findIndex((h) => h.toLowerCase() === o.name.toLowerCase());
+        return { idx: idx < 0 ? 0 : idx, dir: o.dir };
+      });
+      proj = sortRows(proj, keys);
+    }
+
+    // ---- OFFSET / LIMIT
+    let offset = 0, limit = top;
+    if (clauses.OFFSET.trim()) { const m = /^\s*(\d+)/.exec(clauses.OFFSET); if (m) offset = +m[1]; }
+    if (clauses.LIMIT.trim()) {
+      const lt = clauses.LIMIT; let m;
+      if ((m = /^\s*(\d+)\s*,\s*(\d+)\s*$/.exec(lt))) { offset = +m[1]; limit = +m[2]; }
+      else if ((m = /^\s*(\d+)\s+OFFSET\s+(\d+)\s*$/i.exec(lt))) { limit = +m[1]; offset = +m[2]; }
+      else if ((m = /^\s*(\d+)\s*$/.exec(lt))) limit = +m[1];
+      else throw new Error("Invalid LIMIT clause: '" + lt + "'.");
+    }
+    const start = Math.min(offset, proj.length);
+    const end = limit > 0 ? Math.min(start + limit, proj.length) : proj.length;
+    let rows = proj.slice(start, end);
+    if (visCount < W) rows = rows.map((r) => r.slice(0, visCount));
+    return { headers: outHeaders.slice(0, visCount), rows, total, matched };
+  }
+
+  // ------------------------------------------------------------------ filter bar (non-SQL)
+  const FILTER_OPS = [
+    ['eq', 'Equals'], ['ne', 'Not equals'], ['gt', 'Greater than'], ['ge', 'Greater or equal'], ['lt', 'Less than'], ['le', 'Less or equal'],
+    ['between', 'Between'], ['contains', 'Contains'], ['notcontains', 'Does not contain'], ['starts', 'Starts with'], ['ends', 'Ends with'],
+    ['empty', 'Is empty'], ['notempty', 'Is not empty'], ['regex', 'Matches regex'], ['notregex', 'Not regex'],
+  ];
+  function filterNode(col, op, v1, v2) {
+    switch (op) {
+      case 'eq': return { k: 'CMP', col, op: '=', val: v1 };
+      case 'ne': return { k: 'CMP', col, op: '!=', val: v1 };
+      case 'gt': return { k: 'CMP', col, op: '>', val: v1 };
+      case 'ge': return { k: 'CMP', col, op: '>=', val: v1 };
+      case 'lt': return { k: 'CMP', col, op: '<', val: v1 };
+      case 'le': return { k: 'CMP', col, op: '<=', val: v1 };
+      case 'between': return { k: 'CMP', col, op: 'BETWEEN', val: v1, val2: v2 };
+      case 'contains': return { k: 'CMP', col, op: 'CONTAINS', val: v1 };
+      case 'notcontains': return { k: 'CMP', col, op: 'CONTAINS', val: v1, neg: true };
+      case 'starts': return { k: 'CMP', col, op: 'STARTS', val: v1 };
+      case 'ends': return { k: 'CMP', col, op: 'ENDS', val: v1 };
+      case 'empty': return { k: 'CMP', col, op: 'NULL' };
+      case 'notempty': return { k: 'CMP', col, op: 'NULL', neg: true };
+      case 'regex': return { k: 'CMP', col, op: 'REGEXP', val: v1 };
+      case 'notregex': return { k: 'CMP', col, op: 'REGEXP', val: v1, neg: true };
+    }
+    return null;
+  }
+
+  // view = { sql, fcol, fop, fv1, fv2, cs, sortCol, sortDir, top }
+  function applyView(table, view) {
+    let cur = { headers: table.headers, rows: table.rows, total: table.rows.length, matched: table.rows.length };
+    if (view.sql && view.sql.trim()) {
+      const r = runSql(table, view.sql, !!view.cs);
+      cur = { headers: r.headers, rows: r.rows, total: table.rows.length, matched: r.matched };
+    }
+    if (view.fop && view.fop !== 'none') {
+      const needsVal = !['empty', 'notempty'].includes(view.fop);
+      if (!(needsVal && (view.fv1 === undefined || view.fv1 === '')) && !(view.fop === 'between' && (view.fv2 === undefined || view.fv2 === ''))) {
+        const col = view.fcol && view.fcol !== '(Any column)' ? view.fcol : '*';
+        const node = filterNode(col, view.fop, view.fv1 || '', view.fv2 || '');
+        const test = compileAst(node, cur.headers, !!view.cs);
+        const rows = [];
+        for (const r of cur.rows) if (test(r)) rows.push(r);
+        cur = { headers: cur.headers, rows, total: cur.total, matched: rows.length };
+      }
+    }
+    if (view.sortCol) {
+      const idx = cur.headers.findIndex((h) => h === view.sortCol);
+      if (idx >= 0) cur = { headers: cur.headers, rows: sortRows(cur.rows, [{ idx, dir: view.sortDir === 'desc' ? 'desc' : 'asc' }]), total: cur.total, matched: cur.matched };
+    }
+    if (view.top && view.top > 0 && cur.rows.length > view.top) cur = { headers: cur.headers, rows: cur.rows.slice(0, view.top), total: cur.total, matched: cur.matched };
+    return cur;
+  }
+
+  // ------------------------------------------------------------------ cleaning
+  const CLEAN_MODES = [
+    ['unwrap', 'Unwrap ="value"  ->  value'],
+    ['regex', 'Regex replace / remove'],
+    ['plain', 'Plain text find & replace'],
+    ['digits', 'Keep digits only (0-9)'],
+    ['letters', 'Keep letters only'],
+    ['eqquote', 'Remove = and " characters'],
+    ['trim', 'Trim / collapse extra spaces'],
+    ['upper', 'UPPER CASE'],
+    ['lower', 'lower case'],
+    ['title', 'Title Case'],
+  ];
+  function makeCellTransform(mode, o) {
+    o = o || {};
+    const ci = !o.cs;
+    switch (mode) {
+      case 'unwrap': return (v) => { const m = /^\s*=\s*"([\s\S]*)"\s*$/.exec(v); return m ? m[1].replace(/""/g, '"') : v; };
+      case 'regex': {
+        const re = new RegExp(o.pattern || '(?!)', 'g' + (ci ? 'i' : ''));
+        return (v) => v.replace(re, o.replacement || '');
+      }
+      case 'plain': {
+        const find = o.pattern || '';
+        if (!find) return (v) => v;
+        const re = new RegExp(find.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'g' + (ci ? 'i' : ''));
+        return (v) => v.replace(re, () => o.replacement || '');
+      }
+      case 'digits': return (v) => v.replace(/[^0-9]/g, '');
+      case 'letters': return (v) => v.replace(/[^\p{L}]/gu, '');
+      case 'eqquote': return (v) => v.replace(/[="]/g, '');
+      case 'trim': return (v) => v.replace(/\s+/g, ' ').trim();
+      case 'upper': return (v) => v.toUpperCase();
+      case 'lower': return (v) => v.toLowerCase();
+      case 'title': return (v) => v.toLowerCase().replace(/(^|[\s\-_/(])(\p{L})/gu, (m, a, b) => a + b.toUpperCase());
+    }
+    throw new Error('Unknown clean mode: ' + mode);
+  }
+  // returns {changed, previews:[{row, col, before, after}], rows (new array) }
+  function cleanTable(table, colIdx, mode, o, apply) {
+    const f = makeCellTransform(mode, o);
+    let changed = 0;
+    const previews = [];
+    const out = apply ? new Array(table.rows.length) : null;
+    for (let r = 0; r < table.rows.length; r++) {
+      const row = table.rows[r];
+      let nr = null;
+      for (let c = 0; c < row.length; c++) {
+        if (colIdx >= 0 && c !== colIdx) continue;
+        const before = row[c];
+        const after = f(before);
+        if (after !== before) {
+          changed++;
+          if (previews.length < 12) previews.push({ row: r + 1, col: table.headers[c], before, after });
+          if (apply) { if (!nr) nr = row.slice(); nr[c] = after; }
+        }
+      }
+      if (apply) out[r] = nr || row;
+    }
+    return { changed, previews, rows: out };
+  }
+
+  Object.assign(E, {
+    parseNumber, parseDate, fmtNum, colLetters, resolveCol, decodeBuffer, parseCsv, detectDelimiter, makeTable,
+    loadCsvBuffer, toCsv, runSql, applyView, sortRows, detectColType, FILTER_OPS, CLEAN_MODES, cleanTable, stripComments,
+  });
+  root.CsvEngine = E;
+  if (typeof module !== 'undefined' && module.exports) module.exports = E;
+})(typeof window !== 'undefined' ? window : globalThis);
+
+</script>
+<script>
+'use strict';
+/* Zero-dependency .xlsx writer (OpenXML, stored zip). Runs in browser and Node. */
+(function (root) {
+  const X = {};
+  const MAX_ROWS = 1048576, MAX_COLS = 16384;
+
+  // ---------- CRC32 + ZIP (store) ----------
+  let CRC_TABLE = null;
+  function crc32(u8) {
+    if (!CRC_TABLE) {
+      CRC_TABLE = new Uint32Array(256);
+      for (let n = 0; n < 256; n++) {
+        let c = n;
+        for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1;
+        CRC_TABLE[n] = c >>> 0;
+      }
+    }
+    let crc = 0xFFFFFFFF;
+    for (let i = 0; i < u8.length; i++) crc = CRC_TABLE[(crc ^ u8[i]) & 0xFF] ^ (crc >>> 8);
+    return (crc ^ 0xFFFFFFFF) >>> 0;
+  }
+  const enc = new TextEncoder();
+
+  function buildZip(entries) {
+    const parts = [];
+    const central = [];
+    let offset = 0;
+    const now = new Date();
+    const dosTime = (now.getHours() << 11) | (now.getMinutes() << 5) | (now.getSeconds() >> 1);
+    const dosDate = ((now.getFullYear() - 1980) << 9) | ((now.getMonth() + 1) << 5) | now.getDate();
+    for (const e of entries) {
+      const name = enc.encode(e.name);
+      const data = typeof e.data === 'string' ? enc.encode(e.data) : e.data;
+      const crc = crc32(data);
+      const lh = new DataView(new ArrayBuffer(30));
+      lh.setUint32(0, 0x04034b50, true); lh.setUint16(4, 20, true); lh.setUint16(6, 0x0800, true); lh.setUint16(8, 0, true);
+      lh.setUint16(10, dosTime, true); lh.setUint16(12, dosDate, true); lh.setUint32(14, crc, true);
+      lh.setUint32(18, data.length, true); lh.setUint32(22, data.length, true); lh.setUint16(26, name.length, true); lh.setUint16(28, 0, true);
+      parts.push(new Uint8Array(lh.buffer), name, data);
+      const ch = new DataView(new ArrayBuffer(46));
+      ch.setUint32(0, 0x02014b50, true); ch.setUint16(4, 20, true); ch.setUint16(6, 20, true); ch.setUint16(8, 0x0800, true); ch.setUint16(10, 0, true);
+      ch.setUint16(12, dosTime, true); ch.setUint16(14, dosDate, true); ch.setUint32(16, crc, true);
+      ch.setUint32(20, data.length, true); ch.setUint32(24, data.length, true); ch.setUint16(28, name.length, true);
+      ch.setUint16(30, 0, true); ch.setUint16(32, 0, true); ch.setUint16(34, 0, true); ch.setUint16(36, 0, true); ch.setUint32(38, 0, true); ch.setUint32(42, offset, true);
+      central.push(new Uint8Array(ch.buffer), name);
+      offset += 30 + name.length + data.length;
+    }
+    let centralSize = 0;
+    for (const c of central) centralSize += c.length;
+    const eocd = new DataView(new ArrayBuffer(22));
+    eocd.setUint32(0, 0x06054b50, true); eocd.setUint16(4, 0, true); eocd.setUint16(6, 0, true);
+    eocd.setUint16(8, entries.length, true); eocd.setUint16(10, entries.length, true);
+    eocd.setUint32(12, centralSize, true); eocd.setUint32(16, offset, true); eocd.setUint16(20, 0, true);
+    return parts.concat(central, [new Uint8Array(eocd.buffer)]);
+  }
+
+  // ---------- XML helpers ----------
+  const BAD = /[\u0000-\u0008\u000B\u000C\u000E-\u001F\uFFFE\uFFFF]/g;
+  function esc(s) {
+    return String(s).replace(BAD, '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  }
+  function colName(i) {
+    let s = ''; i++;
+    while (i > 0) { const m = (i - 1) % 26; s = String.fromCharCode(65 + m) + s; i = Math.floor((i - 1) / 26); }
+    return s;
+  }
+  function sheetName(raw, used) {
+    let n = String(raw || 'Sheet').replace(/\.[^.]+$/, '').replace(/[\\/?*\[\]:]/g, '_').replace(/^'+|'+$/g, '').trim();
+    if (!n) n = 'Sheet';
+    n = n.slice(0, 31);
+    let base = n, k = 2;
+    while (used.has(n.toLowerCase())) { const suf = '_' + k++; n = base.slice(0, 31 - suf.length) + suf; }
+    used.add(n.toLowerCase());
+    return n;
+  }
+  // plain numbers only: no leading zeros, <= 15 digits, so Excel never truncates or flips anything
+  const PLAIN_NUM = /^-?(?:0|[1-9]\d{0,14})(?:\.\d{1,15})?$/;
+  function isSafeNumber(v) {
+    if (!PLAIN_NUM.test(v)) return false;
+    const digits = v.replace(/^-/, '').replace('.', '').replace(/^0+/, '');
+    return digits.length <= 15;
+  }
+
+  function sheetXml(headers, rows, keepText) {
+    const ncol = headers.length;
+    if (ncol > MAX_COLS) throw new Error('Too many columns for Excel (' + ncol + ' > ' + MAX_COLS + ').');
+    if (rows.length + 1 > MAX_ROWS) throw new Error('Too many rows for one Excel sheet (' + (rows.length + 1) + ' > ' + MAX_ROWS + '). Use a SQL LIMIT or filter first.');
+    const widths = headers.map((h) => Math.min(60, Math.max(8, String(h).length + 3)));
+    const sample = Math.min(rows.length, 1000);
+    for (let r = 0; r < sample; r++) {
+      const row = rows[r];
+      for (let c = 0; c < ncol; c++) {
+        const v = row[c];
+        if (v === undefined) continue;
+        const firstLine = v.indexOf('\n') >= 0 ? v.split('\n').reduce((a, b) => (b.length > a.length ? b : a), '') : v;
+        const w = Math.min(60, firstLine.length + 2);
+        if (w > widths[c]) widths[c] = w;
+      }
+    }
+    // a column is written as real numbers only if EVERY non-blank value is a safe plain number
+    // (so mixed columns such as 05255072 / 26096512 stay uniformly text)
+    const numCol = new Array(ncol).fill(!keepText);
+    if (!keepText) {
+      for (let r = 0; r < rows.length; r++) {
+        const row = rows[r];
+        for (let c = 0; c < ncol; c++) {
+          if (!numCol[c]) continue;
+          const v = row[c];
+          if (v !== undefined && v !== '' && !isSafeNumber(v)) numCol[c] = false;
+        }
+      }
+    }
+    const out = [];
+    out.push('<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">');
+    out.push('<sheetViews><sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews>');
+    out.push('<sheetFormatPr defaultRowHeight="15"/><cols>');
+    for (let c = 0; c < ncol; c++) out.push('<col min="' + (c + 1) + '" max="' + (c + 1) + '" width="' + widths[c].toFixed(2) + '" customWidth="1"/>');
+    out.push('</cols><sheetData>');
+    let hdr = '<row r="1" ht="20" customHeight="1">';
+    for (let c = 0; c < ncol; c++) hdr += '<c r="' + colName(c) + '1" s="1" t="inlineStr"><is><t xml:space="preserve">' + esc(headers[c]) + '</t></is></c>';
+    out.push(hdr + '</row>');
+    let chunk = [];
+    for (let r = 0; r < rows.length; r++) {
+      const row = rows[r];
+      const rn = r + 2;
+      let x = '<row r="' + rn + '">';
+      for (let c = 0; c < ncol; c++) {
+        const v = row[c] === undefined ? '' : row[c];
+        if (v === '') continue;
+        const ref = colName(c) + rn;
+        if (numCol[c]) x += '<c r="' + ref + '"><v>' + v + '</v></c>';
+        else x += '<c r="' + ref + '"' + (v.indexOf('\n') >= 0 ? ' s="2"' : '') + ' t="inlineStr"><is><t xml:space="preserve">' + esc(v) + '</t></is></c>';
+      }
+      chunk.push(x + '</row>');
+      if (chunk.length >= 2000) { out.push(chunk.join('')); chunk = []; }
+    }
+    if (chunk.length) out.push(chunk.join(''));
+    out.push('</sheetData>');
+    if (ncol > 0) out.push('<autoFilter ref="A1:' + colName(ncol - 1) + (rows.length + 1) + '"/>');
+    out.push('</worksheet>');
+    return out.join('');
+  }
+
+  const STYLES = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">' +
+    '<fonts count="2"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><color rgb="FFFFFFFF"/><name val="Calibri"/></font></fonts>' +
+    '<fills count="3"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FF1F3864"/><bgColor indexed="64"/></patternFill></fill></fills>' +
+    '<borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders>' +
+    '<cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>' +
+    '<cellXfs count="3"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>' +
+    '<xf numFmtId="0" fontId="1" fillId="2" borderId="0" xfId="0" applyFont="1" applyFill="1" applyAlignment="1"><alignment vertical="center"/></xf>' +
+    '<xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0" applyAlignment="1"><alignment vertical="top" wrapText="1"/></xf></cellXfs>' +
+    '<cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>';
+
+  // sheets: [{name, headers, rows}] ; returns Uint8Array[] (zip parts)
+  function buildWorkbook(sheets, opts) {
+    opts = opts || {};
+    if (!sheets.length) throw new Error('Nothing to export.');
+    const used = new Set();
+    const names = sheets.map((s) => sheetName(s.name, used));
+    const entries = [];
+    entries.push({ name: '[Content_Types].xml', data: '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>' +
+      sheets.map((s, i) => '<Override PartName="/xl/worksheets/sheet' + (i + 1) + '.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>').join('') +
+      '<Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/></Types>' });
+    entries.push({ name: '_rels/.rels', data: '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>' });
+    entries.push({ name: 'xl/workbook.xml', data: '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets>' +
+      names.map((n, i) => '<sheet name="' + esc(n) + '" sheetId="' + (i + 1) + '" r:id="rId' + (i + 1) + '"/>').join('') + '</sheets></workbook>' });
+    entries.push({ name: 'xl/_rels/workbook.xml.rels', data: '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">' +
+      sheets.map((s, i) => '<Relationship Id="rId' + (i + 1) + '" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet' + (i + 1) + '.xml"/>').join('') +
+      '<Relationship Id="rId' + (sheets.length + 1) + '" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>' });
+    entries.push({ name: 'xl/styles.xml', data: STYLES });
+    sheets.forEach((s, i) => entries.push({ name: 'xl/worksheets/sheet' + (i + 1) + '.xml', data: sheetXml(s.headers, s.rows, !!opts.keepText) }));
+    return buildZip(entries);
+  }
+
+  X.buildWorkbook = buildWorkbook;
+  X.sheetName = sheetName;
+  X.isSafeNumber = isSafeNumber;
+  root.CsvXlsx = X;
+  if (typeof module !== 'undefined' && module.exports) module.exports = X;
+})(typeof window !== 'undefined' ? window : globalThis);
+
+</script>
+<script>
+'use strict';
+(function () {
+  const E = window.CsvEngine, X = window.CsvXlsx;
+  const $ = (id) => document.getElementById(id);
+  const ROW_H = 24, NUM_W = 56, OVERSCAN = 6;
+
+  const state = { sheets: [], active: -1, opts: { delimiter: 'auto', encoding: 'auto', keepText: false }, nextId: 1 };
+  let drag = null;
+
+  const el = {
+    scroller: $('scroller'), inner: $('inner'), head: $('head'), rows: $('rows'), empty: $('empty'), loading: $('loading'),
+    fcol: $('fcol'), fop: $('fop'), fv1: $('fv1'), fv2: $('fv2'), scol: $('scol'), sdir: $('sdir'), topn: $('topn'), cs: $('cs'),
+    sql: $('sql'), sqlerr: $('sqlerr'), cellref: $('cellref'), cellval: $('cellval'), stL: $('stL'), stR: $('stR'),
+    tablist: $('tablist'), ctx: $('ctx'), toast: $('toast'), file: $('file'), modal: $('modal'), modalCard: $('modalCard'),
+    btnRestore: $('btnRestore'),
+  };
+
+  const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  const active = () => state.sheets[state.active] || null;
+
+  function toast(msg, bad) {
+    el.toast.textContent = msg;
+    el.toast.className = bad ? 'bad' : '';
+    clearTimeout(toast.t);
+    toast.t = setTimeout(() => el.toast.classList.add('hide'), bad ? 6000 : 2800);
+  }
+
+  // ------------------------------------------------------------ filter-bar plumbing
+  E.FILTER_OPS.forEach(([v, l]) => { const o = document.createElement('option'); o.value = v; o.textContent = l; el.fop.appendChild(o); });
+  { const o = document.createElement('option'); o.value = 'none'; o.textContent = '(no filter)'; el.fop.insertBefore(o, el.fop.firstChild); el.fop.value = 'none'; }
+
+  function emptyView() { return { sql: '', fcol: '(Any column)', fop: 'none', fv1: '', fv2: '', cs: false, sortCol: '', sortDir: 'asc', top: 0 }; }
+
+  function readControls(sh) {
+    const v = sh.view;
+    v.sql = el.sql.value;
+    v.fcol = el.fcol.value || '(Any column)';
+    v.fop = el.fop.value;
+    v.fv1 = el.fv1.value;
+    v.fv2 = el.fv2.value;
+    v.cs = el.cs.checked;
+    v.top = Math.max(0, parseInt(el.topn.value, 10) || 0);
+    const sc = el.scol.value;
+    v.sortCol = sc === '' ? '' : sc;
+  }
+
+  function fillSelect(sel, items, current, first) {
+    sel.innerHTML = '';
+    const all = first ? [first].concat(items) : items.slice();
+    if (current && !all.includes(current) && current !== '') all.push(current);
+    for (const it of all) { const o = document.createElement('option'); o.value = it === '(No sorting)' ? '' : it; o.textContent = it; sel.appendChild(o); }
+    sel.value = current === '' && first === '(No sorting)' ? '' : current;
+    if (sel.value !== (current === '' && first === '(No sorting)' ? '' : current)) sel.selectedIndex = 0;
+  }
+
+  function syncControls(sh) {
+    const v = sh.view;
+    const headers = sh.result ? sh.result.headers : sh.table.headers;
+    fillSelect(el.fcol, headers, v.fcol, '(Any column)');
+    fillSelect(el.scol, headers, v.sortCol, '(No sorting)');
+    el.fop.value = v.fop;
+    el.fv1.value = v.fv1; el.fv2.value = v.fv2;
+    el.fv2.classList.toggle('hide', v.fop !== 'between');
+    el.fv1.classList.toggle('hide', v.fop === 'empty' || v.fop === 'notempty');
+    el.cs.checked = v.cs;
+    el.topn.value = v.top || 0;
+    el.sql.value = v.sql;
+    el.sdir.innerHTML = v.sortDir === 'desc' ? '&#9660; Z-A' : '&#9650; A-Z';
+  }
+
+  // ------------------------------------------------------------ compute + render
+  function recompute(sh, keepScroll) {
+    sh = sh || active();
+    if (!sh) return;
+    let err = '';
+    try {
+      const res = E.applyView(sh.table, sh.view);
+      const hkey = res.headers.join('\u0001');
+      if (sh.hkey !== hkey) { sh.hkey = hkey; sh.widths = calcWidths(res); sh.sel = null; }
+      sh.result = res;
+    } catch (e) {
+      err = e.message || String(e);
+    }
+    if (sh === active()) {
+      el.sqlerr.textContent = err;
+      el.sqlerr.classList.toggle('hide', !err);
+      el.sql.classList.toggle('err', !!err);
+      if (!err) { syncControls(sh); }
+      renderAll(keepScroll);
+    }
+    sh.error = err;
+  }
+
+  function calcWidths(res) {
+    const w = res.headers.map((h) => Math.min(320, Math.max(70, 34 + String(h).length * 8)));
+    const n = Math.min(res.rows.length, 150);
+    for (let r = 0; r < n; r++) {
+      const row = res.rows[r];
+      for (let c = 0; c < w.length; c++) {
+        const v = row[c];
+        if (v) { const px = Math.min(320, 18 + Math.min(v.length, 60) * 7.2); if (px > w[c]) w[c] = px; }
+      }
+    }
+    return w.map(Math.round);
+  }
+
+  function renderAll(keepScroll) {
+    const sh = active();
+    el.empty.classList.toggle('hide', !!sh);
+    renderTabs();
+    el.btnRestore.disabled = !(sh && sh.orig);
+    if (!sh || !sh.result) {
+      el.head.innerHTML = ''; el.rows.innerHTML = '';
+      el.inner.style.width = '0'; el.inner.style.height = '0';
+      el.stL.textContent = sh ? '' : '  Ready'; el.stR.textContent = '';
+      el.cellref.textContent = '–'; el.cellval.textContent = '';
+      return;
+    }
+    renderHead();
+    if (!keepScroll) { el.scroller.scrollTop = 0; el.scroller.scrollLeft = 0; }
+    layout();
+    renderRows();
+    updateStatus();
+  }
+
+  function totalWidth(sh) { return NUM_W + sh.widths.reduce((a, b) => a + b, 0); }
+
+  function layout() {
+    const sh = active(); if (!sh || !sh.result) return;
+    el.inner.style.width = totalWidth(sh) + 'px';
+    el.inner.style.height = (30 + sh.result.rows.length * ROW_H) + 'px';
+  }
+
+  function renderHead() {
+    const sh = active();
+    const res = sh.result, v = sh.view;
+    let html = '<div class="corner"></div>';
+    res.headers.forEach((h, c) => {
+      const sorted = v.sortCol === h;
+      html += '<div class="h" data-c="' + c + '" style="width:' + sh.widths[c] + 'px" title="' + esc(h) + ' (click to sort)"><span class="cl">' + E.colLetters(c) + '</span><span class="ht">' + esc(h) + '</span>' +
+        (sorted ? '<span class="sa">' + (v.sortDir === 'desc' ? '&#9660;' : '&#9650;') + '</span>' : '') + '<i class="rz" data-c="' + c + '"></i></div>';
+    });
+    el.head.style.width = totalWidth(sh) + 'px';
+    el.head.innerHTML = html;
+  }
+
+  const NUMLIKE = /^-?\d+(\.\d+)?$/;
+  function renderRows() {
+    const sh = active();
+    if (!sh || !sh.result) return;
+    const rows = sh.result.rows, n = rows.length;
+    const st = el.scroller.scrollTop, vh = el.scroller.clientHeight;
+    const first = Math.max(0, Math.floor((st - 30) / ROW_H) - OVERSCAN);
+    const last = Math.min(n - 1, Math.ceil((st + vh) / ROW_H) + OVERSCAN);
+    const sel = sh.sel;
+    let r1 = -1, r2 = -1, c1 = -1, c2 = -1;
+    if (sel) { r1 = Math.min(sel.ar, sel.fr); r2 = Math.max(sel.ar, sel.fr); c1 = Math.min(sel.ac, sel.fc); c2 = Math.max(sel.ac, sel.fc); }
+    const w = sh.widths;
+    const out = [];
+    for (let r = first; r <= last; r++) {
+      const row = rows[r];
+      let h = '<div class="row' + (r % 2 ? ' odd' : '') + '"><div class="rn" data-r="' + r + '">' + (r + 1) + '</div>';
+      for (let c = 0; c < w.length; c++) {
+        const v = row[c] === undefined ? '' : row[c];
+        let cls = 'c';
+        if (v !== '' && NUMLIKE.test(v) && !/^-?0\d/.test(v)) cls += ' num';
+        if (sel && r >= r1 && r <= r2 && c >= c1 && c <= c2) cls += ' sel';
+        if (sel && r === sel.fr && c === sel.fc) cls += ' focus';
+        const shown = v.length > 400 ? v.slice(0, 400) + '…' : v;
+        h += '<div class="' + cls + '" data-r="' + r + '" data-c="' + c + '" style="width:' + w[c] + 'px">' + esc(shown.indexOf('\n') >= 0 ? shown.replace(/\r?\n/g, ' ⏎ ') : shown) + '</div>';
+      }
+      out.push(h + '</div>');
+    }
+    el.rows.style.top = (30 + first * ROW_H) + 'px';
+    el.rows.style.width = totalWidth(sh) + 'px';
+    el.rows.innerHTML = out.join('');
+  }
+
+  let raf = 0;
+  function scheduleRows() { if (!raf) raf = requestAnimationFrame(() => { raf = 0; renderRows(); }); }
+  el.scroller.addEventListener('scroll', scheduleRows);
+  window.addEventListener('resize', scheduleRows);
+
+  function updateStatus() {
+    const sh = active();
+    if (!sh || !sh.result) return;
+    const r = sh.result;
+    const fmt = (n) => n.toLocaleString();
+    const bits = ['  Showing ' + fmt(r.rows.length) + ' of ' + fmt(r.total) + ' rows', 'Matched: ' + fmt(r.matched), fmt(r.headers.length) + ' columns'];
+    if (sh.table.delimiter) bits.push('delimiter ' + (sh.table.delimiter === '\t' ? 'TAB' : "'" + sh.table.delimiter + "'") + ', ' + sh.table.encoding);
+    if (sh.orig) bits.push('cleaned (original kept)');
+    el.stL.textContent = bits.join('  |  ');
+    // selection stats
+    const sel = sh.sel;
+    if (!sel) { el.stR.textContent = ''; el.cellref.textContent = '–'; el.cellval.textContent = ''; return; }
+    const r1 = Math.min(sel.ar, sel.fr), r2 = Math.max(sel.ar, sel.fr), c1 = Math.min(sel.ac, sel.fc), c2 = Math.max(sel.ac, sel.fc);
+    let cnt = 0, nn = 0, sum = 0, min = Infinity, max = -Infinity;
+    const limit = 400000;
+    let seen = 0;
+    outer: for (let rr = r1; rr <= r2; rr++) {
+      const row = r.rows[rr];
+      for (let cc = c1; cc <= c2; cc++) {
+        if (++seen > limit) break outer;
+        const v = row[cc];
+        if (v === undefined || v === '') continue;
+        cnt++;
+        const n = E.parseNumber(v);
+        if (n !== null) { nn++; sum += n; if (n < min) min = n; if (n > max) max = n; }
+      }
+    }
+    const single = r1 === r2 && c1 === c2;
+    el.cellref.textContent = single ? E.colLetters(sel.fc) + (sel.fr + 1) : E.colLetters(c1) + (r1 + 1) + ':' + E.colLetters(c2) + (r2 + 1);
+    const fv = r.rows[sel.fr][sel.fc];
+    el.cellval.textContent = fv === undefined ? '' : fv;
+    if (single) el.stR.textContent = '';
+    else {
+      let t = 'Count: ' + cnt.toLocaleString();
+      if (nn) t += '   Sum: ' + E.fmtNum(sum) + '   Avg: ' + E.fmtNum(sum / nn) + '   Min: ' + E.fmtNum(min) + '   Max: ' + E.fmtNum(max);
+      el.stR.textContent = t + '  ';
+    }
+  }
+
+  function renderTabs() {
+    el.tablist.innerHTML = state.sheets.map((s, i) =>
+      '<div class="tab' + (i === state.active ? ' active' : '') + '" data-i="' + i + '" title="' + esc(s.name) + '"><span class="n">' + esc(s.name) + '</span><span class="x" data-x="' + i + '">&times;</span></div>').join('');
+  }
+
+  // ------------------------------------------------------------ selection / grid mouse
+  function cellFromEvent(e) {
+    const t = e.target.closest ? e.target.closest('.c') : null;
+    if (!t) return null;
+    return { r: +t.dataset.r, c: +t.dataset.c };
+  }
+  el.scroller.addEventListener('mousedown', (e) => {
+    const sh = active(); if (!sh || !sh.result) return;
+    if (e.button === 2) return;
+    const rz = e.target.closest && e.target.closest('.rz');
+    if (rz) {
+      const c = +rz.dataset.c;
+      drag = { type: 'resize', c, x0: e.clientX, w0: sh.widths[c] };
+      e.preventDefault();
+      return;
+    }
+    const rn = e.target.closest && e.target.closest('.rn');
+    if (rn) {
+      const r = +rn.dataset.r;
+      sh.sel = { ar: r, ac: 0, fr: r, fc: sh.result.headers.length - 1 };
+      renderRows(); updateStatus(); el.scroller.focus();
+      return;
+    }
+    const cell = cellFromEvent(e);
+    if (!cell) return;
+    if (e.shiftKey && sh.sel) { sh.sel.fr = cell.r; sh.sel.fc = cell.c; }
+    else sh.sel = { ar: cell.r, ac: cell.c, fr: cell.r, fc: cell.c };
+    drag = { type: 'select' };
+    renderRows(); updateStatus(); el.scroller.focus();
+  });
+  window.addEventListener('mousemove', (e) => {
+    if (!drag) return;
+    const sh = active(); if (!sh) return;
+    if (drag.type === 'resize') {
+      sh.widths[drag.c] = Math.max(40, Math.min(900, drag.w0 + e.clientX - drag.x0));
+      renderHead(); layout(); scheduleRows();
+    } else if (drag.type === 'select') {
+      const t = document.elementFromPoint(e.clientX, e.clientY);
+      const c = t && t.closest ? t.closest('.c') : null;
+      if (c && sh.sel) {
+        const r = +c.dataset.r, cc = +c.dataset.c;
+        if (r !== sh.sel.fr || cc !== sh.sel.fc) { sh.sel.fr = r; sh.sel.fc = cc; renderRows(); updateStatus(); }
+      }
+    }
+  });
+  window.addEventListener('mouseup', () => { drag = null; });
+
+  el.head.addEventListener('click', (e) => {
+    const sh = active(); if (!sh || !sh.result) return;
+    if (e.target.closest('.rz')) return;
+    const h = e.target.closest('.h'); if (!h) return;
+    const name = sh.result.headers[+h.dataset.c];
+    const v = sh.view;
+    if (v.sortCol !== name) { v.sortCol = name; v.sortDir = 'asc'; }
+    else if (v.sortDir === 'asc') v.sortDir = 'desc';
+    else { v.sortCol = ''; v.sortDir = 'asc'; }
+    recompute(sh, true);
+  });
+
+  el.scroller.addEventListener('keydown', (e) => {
+    const sh = active(); if (!sh || !sh.result || !sh.sel) return;
+    const mod = e.ctrlKey || e.metaKey;
+    if (mod && (e.key === 'c' || e.key === 'C')) { e.preventDefault(); copyText(selectionText(sh)); toast('Copied'); return; }
+    if (mod && (e.key === 'a' || e.key === 'A')) { e.preventDefault(); sh.sel = { ar: 0, ac: 0, fr: sh.result.rows.length - 1, fc: sh.result.headers.length - 1 }; renderRows(); updateStatus(); return; }
+    const d = { ArrowUp: [-1, 0], ArrowDown: [1, 0], ArrowLeft: [0, -1], ArrowRight: [0, 1], PageUp: [-20, 0], PageDown: [20, 0], Home: [0, -9999], End: [0, 9999] }[e.key];
+    if (!d) return;
+    e.preventDefault();
+    const maxR = sh.result.rows.length - 1, maxC = sh.result.headers.length - 1;
+    const s = sh.sel;
+    const nr = Math.max(0, Math.min(maxR, s.fr + d[0])), nc = Math.max(0, Math.min(maxC, s.fc + d[1]));
+    if (e.shiftKey) { s.fr = nr; s.fc = nc; } else sh.sel = { ar: nr, ac: nc, fr: nr, fc: nc };
+    ensureVisible(sh.sel.fr, sh.sel.fc);
+    renderRows(); updateStatus();
+  });
+
+  function ensureVisible(r, c) {
+    const sh = active();
+    const sc = el.scroller;
+    const top = 30 + r * ROW_H, bottom = top + ROW_H;
+    if (top - 30 < sc.scrollTop) sc.scrollTop = top - 30;
+    else if (bottom > sc.scrollTop + sc.clientHeight) sc.scrollTop = bottom - sc.clientHeight;
+    let left = NUM_W; for (let i = 0; i < c; i++) left += sh.widths[i];
+    const right = left + sh.widths[c];
+    if (left - NUM_W < sc.scrollLeft) sc.scrollLeft = left - NUM_W;
+    else if (right > sc.scrollLeft + sc.clientWidth) sc.scrollLeft = right - sc.clientWidth;
+  }
+
+  function selectionText(sh) {
+    const s = sh.sel; if (!s) return '';
+    const r1 = Math.min(s.ar, s.fr), r2 = Math.max(s.ar, s.fr), c1 = Math.min(s.ac, s.fc), c2 = Math.max(s.ac, s.fc);
+    const lines = [];
+    for (let r = r1; r <= Math.min(r2, r1 + 200000); r++) lines.push(sh.result.rows[r].slice(c1, c2 + 1).map((v) => (/[\t\n"]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v)).join('\t'));
+    return lines.join('\n');
+  }
+  function copyText(t) {
+    if (navigator.clipboard && window.isSecureContext) { navigator.clipboard.writeText(t).catch(() => fallbackCopy(t)); return; }
+    fallbackCopy(t);
+  }
+  function fallbackCopy(t) {
+    const ta = document.createElement('textarea');
+    ta.value = t; ta.style.position = 'fixed'; ta.style.opacity = '0';
+    document.body.appendChild(ta); ta.select();
+    try { document.execCommand('copy'); } catch (e) { /* ignore */ }
+    document.body.removeChild(ta);
+    el.scroller.focus();
+  }
+
+  // ------------------------------------------------------------ context menu
+  el.scroller.addEventListener('contextmenu', (e) => {
+    const sh = active(); if (!sh || !sh.result) return;
+    const cell = cellFromEvent(e);
+    if (!cell) return;
+    e.preventDefault();
+    if (!sh.sel || cell.r < Math.min(sh.sel.ar, sh.sel.fr) || cell.r > Math.max(sh.sel.ar, sh.sel.fr) || cell.c < Math.min(sh.sel.ac, sh.sel.fc) || cell.c > Math.max(sh.sel.ac, sh.sel.fc)) {
+      sh.sel = { ar: cell.r, ac: cell.c, fr: cell.r, fc: cell.c };
+      renderRows(); updateStatus();
+    }
+    const col = sh.result.headers[cell.c];
+    const val = sh.result.rows[cell.r][cell.c] || '';
+    const short = val.length > 28 ? val.slice(0, 28) + '…' : val;
+    const items = [
+      ['lbl', 'Column: ' + col],
+      ['f:eq', 'Filter: = "' + short + '"'], ['f:ne', 'Filter: != "' + short + '"'], ['f:contains', 'Filter: contains "' + short + '"'],
+      ['f:gt', 'Filter: > "' + short + '"'], ['f:lt', 'Filter: < "' + short + '"'], ['f:empty', 'Filter: is empty'], ['f:notempty', 'Filter: is not empty'],
+      ['hr'],
+      ['s:asc', 'Sort ascending'], ['s:desc', 'Sort descending'],
+      ['hr'],
+      ['copycell', 'Copy cell'], ['copyrow', 'Copy row'], ['copysel', 'Copy selection'],
+      ['hr'],
+      ['unwrap', 'Unwrap ="..." in \'' + col + '\' (1-click)'],
+      ['clean', 'Clean / Regex on \'' + col + '\'…'],
+      ['hr'],
+      ['clear', 'Clear filter / SQL / sort'],
+    ];
+    el.ctx.innerHTML = items.map((it) => it[0] === 'hr' ? '<hr>' : '<div data-a="' + it[0] + '" class="' + (it[0] === 'lbl' ? 'lbl' : '') + '">' + esc(it[1]) + '</div>').join('');
+    el.ctx.classList.remove('hide');
+    const x = Math.min(e.clientX, window.innerWidth - 260), y = Math.min(e.clientY, window.innerHeight - el.ctx.offsetHeight - 8);
+    el.ctx.style.left = x + 'px'; el.ctx.style.top = Math.max(4, y) + 'px';
+    el.ctx.onclick = (ev) => {
+      const a = ev.target.dataset.a; if (!a || a === 'lbl') return;
+      el.ctx.classList.add('hide');
+      const v = sh.view;
+      if (a.startsWith('f:')) {
+        v.fcol = col; v.fop = a.slice(2); v.fv1 = val; v.fv2 = '';
+        recompute(sh);
+      } else if (a.startsWith('s:')) { v.sortCol = col; v.sortDir = a.slice(2); recompute(sh, true); }
+      else if (a === 'copycell') { copyText(val); toast('Copied'); }
+      else if (a === 'copyrow') { copyText(sh.result.rows[cell.r].join('\t')); toast('Row copied'); }
+      else if (a === 'copysel') { copyText(selectionText(sh)); toast('Copied'); }
+      else if (a === 'unwrap') applyClean(sh, sourceColIndex(sh, col), 'unwrap', {});
+      else if (a === 'clean') openClean(col);
+      else if (a === 'clear') resetView();
+    };
+  });
+  document.addEventListener('mousedown', (e) => { if (!el.ctx.contains(e.target)) el.ctx.classList.add('hide'); });
+  window.addEventListener('blur', () => el.ctx.classList.add('hide'));
+
+  // ------------------------------------------------------------ tabs
+  el.tablist.addEventListener('click', (e) => {
+    const x = e.target.closest('[data-x]');
+    if (x) { closeSheet(+x.dataset.x); return; }
+    const t = e.target.closest('.tab');
+    if (t) switchSheet(+t.dataset.i);
+  });
+  function switchSheet(i) {
+    const cur = active();
+    if (cur) { readControls(cur); cur.scrollTop = el.scroller.scrollTop; cur.scrollLeft = el.scroller.scrollLeft; }
+    state.active = i;
+    const sh = active();
+    if (sh) {
+      syncControls(sh);
+      el.sqlerr.textContent = sh.error || ''; el.sqlerr.classList.toggle('hide', !sh.error); el.sql.classList.toggle('err', !!sh.error);
+      renderAll(true);
+      el.scroller.scrollTop = sh.scrollTop || 0; el.scroller.scrollLeft = sh.scrollLeft || 0;
+      renderRows();
+    } else renderAll();
+  }
+  function closeSheet(i) {
+    state.sheets.splice(i, 1);
+    if (state.active >= state.sheets.length) state.active = state.sheets.length - 1;
+    if (i < state.active) state.active--;
+    const sh = active();
+    if (sh) { syncControls(sh); renderAll(); } else { el.sql.value = ''; el.sqlerr.classList.add('hide'); fillSelect(el.fcol, [], '(Any column)', '(Any column)'); fillSelect(el.scol, [], '', '(No sorting)'); renderAll(); }
+  }
+
+  // ------------------------------------------------------------ file loading
+  function showLoading(on, msg) { el.loading.textContent = msg || 'Loading…'; el.loading.classList.toggle('hide', !on); }
+  const tick = () => new Promise((r) => setTimeout(r, 30));
+
+  async function openFiles(fileList) {
+    const files = Array.from(fileList || []);
+    if (!files.length) return;
+    let added = 0;
+    for (const f of files) {
+      if (/\.(xlsx|xls|xlsm|zip|pdf|docx?)$/i.test(f.name)) { toast('"' + f.name + '" is not a CSV/TSV/TXT file.', true); continue; }
+      showLoading(true, 'Reading ' + f.name + '…');
+      await tick();
+      try {
+        const buf = await f.arrayBuffer();
+        showLoading(true, 'Parsing ' + f.name + '…');
+        await tick();
+        const table = E.loadCsvBuffer(buf, state.opts);
+        if (!table.headers.length) { toast('"' + f.name + '" is empty.', true); continue; }
+        const sh = { id: state.nextId++, name: f.name.replace(/\.[^.]+$/, '') || f.name, table, orig: null, view: emptyView(), result: null, widths: [], sel: null, hkey: null, error: '' };
+        const cur = active(); if (cur) readControls(cur);
+        state.sheets.push(sh);
+        state.active = state.sheets.length - 1;
+        syncControls(sh);
+        recompute(sh);
+        added++;
+      } catch (e) {
+        toast('Could not open "' + f.name + '": ' + e.message, true);
+      }
+    }
+    showLoading(false);
+    if (added) toast('Opened ' + added + ' file' + (added > 1 ? 's' : ''));
+  }
+
+  $('btnOpen').addEventListener('click', () => el.file.click());
+  $('btnAddTab').addEventListener('click', () => el.file.click());
+  el.file.addEventListener('change', () => { openFiles(el.file.files).then(() => { el.file.value = ''; }); });
+  let dragDepth = 0;
+  window.addEventListener('dragenter', (e) => { e.preventDefault(); dragDepth++; document.body.classList.add('dragging'); });
+  window.addEventListener('dragleave', () => { dragDepth = Math.max(0, dragDepth - 1); if (!dragDepth) document.body.classList.remove('dragging'); });
+  window.addEventListener('dragover', (e) => e.preventDefault());
+  window.addEventListener('drop', (e) => { e.preventDefault(); dragDepth = 0; document.body.classList.remove('dragging'); if (e.dataTransfer && e.dataTransfer.files.length) openFiles(e.dataTransfer.files); });
+
+  // ------------------------------------------------------------ controls wiring
+  function applyControls() { const sh = active(); if (!sh) return; readControls(sh); recompute(sh, true); }
+  $('btnApply').addEventListener('click', applyControls);
+  $('btnRun').addEventListener('click', applyControls);
+  [el.fcol, el.fop, el.scol, el.cs].forEach((c) => c.addEventListener('change', () => {
+    const sh = active(); if (!sh) return;
+    if (c === el.scol) sh.view.sortDir = sh.view.sortDir || 'asc';
+    applyControls();
+  }));
+  el.fop.addEventListener('change', () => {
+    el.fv2.classList.toggle('hide', el.fop.value !== 'between');
+    el.fv1.classList.toggle('hide', el.fop.value === 'empty' || el.fop.value === 'notempty');
+  });
+  [el.fv1, el.fv2, el.topn].forEach((i) => i.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); applyControls(); } }));
+  el.topn.addEventListener('change', applyControls);
+  el.sql.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); applyControls(); } });
+  el.sdir.addEventListener('click', () => { const sh = active(); if (!sh) return; readControls(sh); sh.view.sortDir = sh.view.sortDir === 'desc' ? 'asc' : 'desc'; recompute(sh, true); });
+  function resetView() {
+    const sh = active(); if (!sh) return;
+    sh.view = emptyView(); sh.sel = null;
+    syncControls(sh); recompute(sh);
+  }
+  $('btnReset').addEventListener('click', resetView);
+
+  $('btnExamples').addEventListener('click', (e) => {
+    const sh = active();
+    const h = sh ? sh.table.headers : ['Salary', 'Department', 'City'];
+    const c1 = h[0], c2 = h[1] || h[0], num = h.find((x) => /salary|amount|price|total|qty|age|score|marks/i.test(x)) || h[h.length - 1];
+    const q = (n) => /^[A-Za-z_][A-Za-z0-9_]*$/.test(n) ? n : '[' + n + ']';
+    const ex = [
+      'SELECT TOP 100 * FROM data WHERE ' + q(num) + ' > 1000 ORDER BY ' + q(num) + ' DESC',
+      'SELECT ' + q(c1) + ', ' + q(c2) + ' FROM data WHERE ' + q(c2) + " LIKE 'A%' LIMIT 50",
+      'SELECT ' + q(c2) + ', COUNT(*) AS total, AVG(' + q(num) + ') AS average FROM data GROUP BY ' + q(c2) + ' HAVING COUNT(*) > 1 ORDER BY total DESC',
+      'SELECT DISTINCT ' + q(c2) + ' FROM data ORDER BY ' + q(c2),
+      'SELECT * FROM data WHERE ' + q(num) + ' BETWEEN 1000 AND 5000 AND (' + q(c2) + " = 'X' OR " + q(c2) + " = 'Y')",
+      'SELECT * FROM data WHERE ' + q(c1) + ' IS NULL OR ' + q(c2) + " IN ('A','B')",
+      q(num) + ' > 1000 AND ' + q(c2) + ' contains Eng',
+      q(c1) + ' regex ^=\"0',
+    ];
+    el.ctx.innerHTML = '<div class="lbl">Click to insert (the table name after FROM is ignored)</div>' + ex.map((t, i) => '<div data-i="' + i + '" title="' + esc(t) + '">' + esc(t) + '</div>').join('');
+    el.ctx.classList.remove('hide');
+    const r = e.currentTarget.getBoundingClientRect();
+    el.ctx.style.left = Math.max(4, Math.min(r.left, window.innerWidth - 540)) + 'px'; el.ctx.style.top = (r.bottom + 2) + 'px';
+    el.ctx.style.maxWidth = '520px';
+    el.ctx.onclick = (ev) => {
+      const i = ev.target.dataset.i; if (i === undefined) return;
+      el.ctx.classList.add('hide'); el.ctx.style.maxWidth = '';
+      el.sql.value = ex[+i]; el.sql.focus();
+    };
+    e.stopPropagation();
+  });
+
+  // ------------------------------------------------------------ exports
+  function download(parts, name, type) {
+    const blob = new Blob(parts, { type });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url; a.download = name; document.body.appendChild(a); a.click(); document.body.removeChild(a);
+    setTimeout(() => URL.revokeObjectURL(url), 10000);
+  }
+  const safeName = (s) => String(s).replace(/[^\p{L}\p{N} ._-]/gu, '').trim() || 'export';
+  const XLSX_MIME = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
+
+  function currentSheetData(sh) {
+    if (!sh.result || sh.error) { try { sh.result = E.applyView(sh.table, sh.view); sh.error = ''; } catch (e) { throw new Error('Fix the query error first: ' + e.message); } }
+    return { name: sh.name, headers: sh.result.headers, rows: sh.result.rows };
+  }
+  $('btnExport').addEventListener('click', async () => {
+    const sh = active(); if (!sh) return toast('Open a CSV first.', true);
+    try {
+      readControls(sh);
+      showLoading(true, 'Building .xlsx…'); await tick();
+      const d = currentSheetData(sh);
+      const parts = X.buildWorkbook([d], { keepText: state.opts.keepText });
+      download(parts, safeName(sh.name) + '_view.xlsx', XLSX_MIME);
+      toast('Exported ' + d.rows.length.toLocaleString() + ' rows to ' + safeName(sh.name) + '_view.xlsx');
+    } catch (e) { toast(e.message, true); } finally { showLoading(false); }
+  });
+  $('btnExportAll').addEventListener('click', async () => {
+    if (!state.sheets.length) return toast('Open a CSV first.', true);
+    try {
+      const cur = active(); if (cur) readControls(cur);
+      showLoading(true, 'Building .xlsx…'); await tick();
+      const data = state.sheets.map(currentSheetData);
+      download(X.buildWorkbook(data, { keepText: state.opts.keepText }), 'CSV_Studio_All_Sheets.xlsx', XLSX_MIME);
+      toast('Exported ' + data.length + ' sheet' + (data.length > 1 ? 's' : ''));
+    } catch (e) { toast(e.message, true); } finally { showLoading(false); }
+  });
+  $('btnExportCsv').addEventListener('click', () => {
+    const sh = active(); if (!sh) return toast('Open a CSV first.', true);
+    try {
+      readControls(sh);
+      const d = currentSheetData(sh);
+      download(['\uFEFF', E.toCsv(d.headers, d.rows)], safeName(sh.name) + '_view.csv', 'text/csv;charset=utf-8');
+      toast('Exported ' + d.rows.length.toLocaleString() + ' rows to CSV');
+    } catch (e) { toast(e.message, true); }
+  });
+
+  // ------------------------------------------------------------ modal helpers
+  function openModal(html, onReady) { el.modalCard.innerHTML = html; el.modal.classList.remove('hide'); if (onReady) onReady(); }
+  function closeModal() { el.modal.classList.add('hide'); el.modalCard.innerHTML = ''; }
+  el.modal.addEventListener('mousedown', (e) => { if (e.target === el.modal) closeModal(); });
+  window.addEventListener('keydown', (e) => { if (e.key === 'Escape') { closeModal(); el.ctx.classList.add('hide'); } });
+
+  // ------------------------------------------------------------ clean / regex
+  function sourceColIndex(sh, name) { const i = sh.table.headers.indexOf(name); return i; }
+
+  function applyClean(sh, colIdx, mode, o) {
+    try {
+      const r = E.cleanTable(sh.table, colIdx, mode, o, true);
+      if (!r.changed) { toast('Nothing to change.'); return 0; }
+      if (!sh.orig) sh.orig = sh.table.rows;
+      sh.table = Object.assign({}, sh.table, { rows: r.rows });
+      recompute(sh, true);
+      toast('Changed ' + r.changed.toLocaleString() + ' cell' + (r.changed > 1 ? 's' : '') + '. Use "Restore Original" to undo.');
+      return r.changed;
+    } catch (e) { toast(e.message, true); return 0; }
+  }
+
+  function openClean(preCol) {
+    const sh = active(); if (!sh) return toast('Open a CSV first.', true);
+    const heads = sh.table.headers;
+    const colOpts = '<option value="-1">(All columns)</option>' + heads.map((h, i) => '<option value="' + i + '">' + esc(h) + '</option>').join('');
+    const modeOpts = E.CLEAN_MODES.map(([v, l]) => '<option value="' + v + '">' + esc(l) + '</option>').join('');
+    openModal('<h3>Clean / Regex Find &amp; Replace</h3>' +
+      '<div class="mrow"><label>Column</label><select id="clCol">' + colOpts + '</select></div>' +
+      '<div class="mrow"><label>Mode</label><select id="clMode">' + modeOpts + '</select></div>' +
+      '<div class="mrow" id="rowPat"><label id="lblPat">Pattern</label><input id="clPat" type="text" placeholder="e.g. [^0-9]   (regex)"></div>' +
+      '<div class="mrow" id="rowRep"><label>Replace with</label><input id="clRep" type="text" placeholder="leave empty to remove; $1 = capture group"></div>' +
+      '<div class="mrow"><label></label><label class="chk"><input id="clCs" type="checkbox"> Match case</label></div>' +
+      '<div class="muted" id="clInfo"></div><div id="clPv"></div>' +
+      '<div class="mfoot"><button id="clClose">Close</button><button id="clApply" class="primary">Apply to table</button></div>',
+      () => {
+        const g = (id) => $(id);
+        if (preCol !== undefined) { const i = heads.indexOf(preCol); if (i >= 0) g('clCol').value = String(i); }
+        const params = () => ({ pattern: g('clPat').value, replacement: g('clRep').value, cs: g('clCs').checked });
+        const refresh = () => {
+          const mode = g('clMode').value;
+          g('rowPat').style.display = (mode === 'regex' || mode === 'plain') ? '' : 'none';
+          g('rowRep').style.display = (mode === 'regex' || mode === 'plain') ? '' : 'none';
+          g('lblPat').textContent = mode === 'plain' ? 'Find text' : 'Regex pattern';
+          try {
+            const r = E.cleanTable(sh.table, +g('clCol').value, mode, params(), false);
+            g('clInfo').textContent = r.changed.toLocaleString() + ' cell(s) would change' + (r.changed ? ' — first ' + r.previews.length + ' shown:' : '.');
+            g('clPv').innerHTML = r.previews.length ? '<table class="pv"><tr><th>Row</th><th>Column</th><th>Before</th><th>After</th></tr>' +
+              r.previews.map((p) => '<tr><td>' + p.row + '</td><td>' + esc(p.col) + '</td><td>' + esc(p.before) + '</td><td>' + esc(p.after) + '</td></tr>').join('') + '</table>' : '';
+            g('clApply').disabled = !r.changed;
+          } catch (e) { g('clInfo').textContent = 'Error: ' + e.message; g('clPv').innerHTML = ''; g('clApply').disabled = true; }
+        };
+        ['clCol', 'clMode', 'clPat', 'clRep', 'clCs'].forEach((id) => { g(id).addEventListener('input', refresh); g(id).addEventListener('change', refresh); });
+        g('clClose').onclick = closeModal;
+        g('clApply').onclick = () => { applyClean(sh, +g('clCol').value, g('clMode').value, params()); closeModal(); };
+        refresh();
+      });
+  }
+  $('btnClean').addEventListener('click', () => openClean());
+  el.btnRestore.addEventListener('click', () => {
+    const sh = active(); if (!sh || !sh.orig) return;
+    sh.table = Object.assign({}, sh.table, { rows: sh.orig }); sh.orig = null;
+    recompute(sh, true); toast('Original data restored.');
+  });
+
+  // ------------------------------------------------------------ options / help
+  $('btnOptions').addEventListener('click', () => {
+    const o = state.opts;
+    const sel = (id, vals, cur) => '<select id="' + id + '">' + vals.map(([v, l]) => '<option value="' + v + '"' + (v === cur ? ' selected' : '') + '>' + l + '</option>').join('') + '</select>';
+    openModal('<h3>Options</h3>' +
+      '<div class="mrow"><label>Delimiter</label>' + sel('opD', [['auto', 'Auto-detect'], [',', 'Comma ,'], [';', 'Semicolon ;'], ['tab', 'Tab'], ['|', 'Pipe |']], o.delimiter) + '</div>' +
+      '<div class="mrow"><label>Encoding</label>' + sel('opE', [['auto', 'Auto-detect (UTF-8 / UTF-16 / Windows-1252)'], ['utf-8', 'UTF-8'], ['windows-1252', 'Windows-1252'], ['utf-16le', 'UTF-16 LE']], o.encoding) + '</div>' +
+      '<div class="muted">Delimiter / encoding apply to files you open <b>after</b> changing them.</div>' +
+      '<div class="mrow"><label></label><label class="chk"><input type="checkbox" id="opT"' + (o.keepText ? ' checked' : '') + '> Keep every cell as text in the Excel export (no numeric columns)</label></div>' +
+      '<div class="muted">By default a column becomes real Excel numbers only if every value in it is a plain number (no leading zeros, ≤15 digits). Anything else — IDs like 05255072, dates, formula-looking text — stays literal text, so Excel never truncates, flips or executes it.</div>' +
+      '<div class="mfoot"><button id="opOk" class="primary">OK</button></div>', () => {
+        $('opOk').onclick = () => { o.delimiter = $('opD').value; o.encoding = $('opE').value; o.keepText = $('opT').checked; closeModal(); };
+      });
+  });
+  $('btnHelp').addEventListener('click', () => {
+    openModal('<h3>CSV Studio — quick help</h3>' +
+      '<p class="muted">Everything runs inside this page. There is no server, no upload and no network access (the page blocks it).</p>' +
+      '<b>SQL / Rule bar</b> — the table name after FROM is ignored; it always queries the active sheet.' +
+      '<pre>SELECT TOP 100 * FROM data WHERE Salary > 1000 ORDER BY Salary DESC\nSELECT Dept, COUNT(*) AS n, AVG(Salary) FROM data GROUP BY Dept HAVING COUNT(*) > 1 ORDER BY n DESC\nSELECT DISTINCT City FROM data WHERE Name LIKE \'A%\' AND (Age BETWEEN 20 AND 30 OR City IN (\'Delhi\',\'Pune\'))\nSalary > 1000 AND Department contains Eng       -- plain rule, no SELECT needed</pre>' +
+      '<ul><li><b>Supported:</b> SELECT / DISTINCT / TOP / AS, COUNT SUM AVG MIN MAX (COUNT(DISTINCT col)), UPPER LOWER TRIM LENGTH, WHERE with AND OR NOT ( ), = != &lt;&gt; &gt; &gt;= &lt; &lt;=, LIKE ILIKE REGEXP BETWEEN IN, IS [NOT] NULL, CONTAINS, STARTS WITH, ENDS WITH, GROUP BY, HAVING, ORDER BY, LIMIT/OFFSET.</li>' +
+      '<li><b>Columns with spaces:</b> [First Name] or "First Name".</li>' +
+      '<li><b>Numbers &amp; dates:</b> ₹3,450 / $2,100.50 / (1,200) / 50% compare numerically; 2026-01-31 and 31-01-2026 (day first) compare as dates. Original text is kept in the output.</li>' +
+      '<li><b>Blank cells</b> count as NULL: ignored by SUM/AVG/MIN/MAX and sorted last. "!=" keeps blank rows, like Excel.</li>' +
+      '<li><b>Not supported:</b> JOIN, subqueries, INSERT/UPDATE/DELETE. Your file is never modified.</li></ul>' +
+      '<b>Grid</b> — click a header to sort (asc → desc → off). Drag to select cells (Count/Sum/Avg/Min/Max appear at the bottom right). Right-click a cell for quick filters, copy, 1-click unwrap of ="…". Ctrl/Cmd+C copies the selection. Drag a header edge to resize.' +
+      '<br><br><b>Export View (.xlsx)</b> saves exactly the rows and columns currently shown (after SQL, filter, sort and Top N).' +
+      '<div class="mfoot"><button id="hpOk" class="primary">Close</button></div>', () => { $('hpOk').onclick = closeModal; });
+  });
+
+  // ------------------------------------------------------------ init
+  renderAll();
+  window.__studio = { state, openFiles, recompute, E, X };   // handy for debugging / tests
+})();
+
+</script>
+</body>
+</html>

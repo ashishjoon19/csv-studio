@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; form-action 'none'; base-uri 'none'">
+<title>CSV Studio - offline CSV to Excel with SQL</title>
+<style>
+/*__CSS__*/
+</style>
+</head>
+<body>
+<div id="app">
+  <header id="top">
+    <div class="brand"><span class="logo">&#9638;</span> CSV Studio <small>100% offline &middot; your data never leaves this computer</small></div>
+    <div class="btns">
+      <button id="btnOpen" class="primary">Open CSV&hellip;</button>
+      <button id="btnExport">Export View (.xlsx)</button>
+      <button id="btnExportAll">Export All Sheets</button>
+      <button id="btnExportCsv">Export CSV</button>
+      <span class="sep"></span>
+      <button id="btnClean">Clean / Regex&hellip;</button>
+      <button id="btnRestore" disabled>Restore Original</button>
+      <span class="sep"></span>
+      <button id="btnOptions">Options&hellip;</button>
+      <button id="btnHelp">Help</button>
+    </div>
+  </header>
+
+  <section id="filterbar">
+    <label>Column <select id="fcol"></select></label>
+    <label>Filter <select id="fop"></select></label>
+    <input id="fv1" type="text" placeholder="value">
+    <input id="fv2" type="text" placeholder="and value" class="hide">
+    <span class="sep"></span>
+    <label>Sort <select id="scol"></select></label>
+    <button id="sdir" title="Sort direction">&#9650; A-Z</button>
+    <label>Top N <input id="topn" type="number" min="0" step="1" value="0" title="0 = all rows"></label>
+    <label class="chk"><input id="cs" type="checkbox"> Match case</label>
+    <button id="btnApply" class="primary">Apply</button>
+    <button id="btnReset">Reset</button>
+  </section>
+
+  <section id="sqlbar">
+    <label for="sql"><b>SQL / Rule</b></label>
+    <textarea id="sql" rows="2" spellcheck="false" placeholder="SELECT TOP 100 * FROM data WHERE Salary > 1000 ORDER BY Salary DESC     (Enter = run, Shift+Enter = new line)"></textarea>
+    <div class="sqlbtns">
+      <button id="btnRun" class="primary">Run &#9654;</button>
+      <button id="btnExamples">Examples &#9662;</button>
+    </div>
+  </section>
+  <div id="sqlerr" class="hide"></div>
+
+  <div id="inspector"><span id="cellref">&ndash;</span><span id="cellval"></span></div>
+
+  <main id="gridwrap">
+    <div id="scroller" tabindex="0">
+      <div id="inner">
+        <div id="head"></div>
+        <div id="rows"></div>
+      </div>
+    </div>
+    <div id="empty">
+      <div class="empty-card">
+        <div class="big">&#9638;</div>
+        <h2>Drop a CSV file here</h2>
+        <p>or click <b>Open CSV&hellip;</b>. Files are read in this window only &mdash; nothing is uploaded, no network is used.</p>
+        <p class="hint">Then filter, run SQL like <code>SELECT * FROM data WHERE Salary &gt; 1000</code>, clean <code>="05255072"</code> cells, and export to .xlsx.</p>
+      </div>
+    </div>
+    <div id="loading" class="hide">Loading&hellip;</div>
+  </main>
+
+  <footer id="status"><span id="stL"></span><span id="stR"></span></footer>
+  <nav id="tabs"><button id="btnAddTab" title="Open another CSV">+</button><div id="tablist"></div></nav>
+</div>
+
+<div id="ctx" class="hide"></div>
+<div id="toast" class="hide"></div>
+<input id="file" type="file" accept=".csv,.tsv,.txt,.psv,text/csv,text/plain" multiple class="hide">
+
+<div id="modal" class="hide"><div class="modal-card" id="modalCard"></div></div>
+
+<script>
+/*__ENGINE__*/
+</script>
+<script>
+/*__XLSX__*/
+</script>
+<script>
+/*__APP__*/
+</script>
+</body>
+</html>
